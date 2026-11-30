@@ -17,7 +17,7 @@
   const S = {
     en: {
       title: "Laniko | Fragrances",
-      metaDesc: "Laniko eaux de parfum, 50 ml. Discover the collection, our top sellers, and save your favourites.",
+      metaDesc: "Laniko fragrances, 50 ml. Discover the collection, our top sellers, and save your favourites.",
       brandAria: "Laniko, home", cart: "Cart", openCart: "Open cart", closeCart: "Close cart", yourCart: "Your cart",
       subtotal: "Subtotal", shipNote: "Shipping is calculated at checkout.", checkout: "Checkout", redirecting: "Redirecting…",
       cartEmpty: "Your cart is empty.", less: "Less", more: "More", removeItem: "Remove from cart",
@@ -44,7 +44,7 @@
     },
     de: {
       title: "Laniko | Düfte",
-      metaDesc: "Laniko Eaux de Parfum, 50 ml. Entdecken Sie die Kollektion, unsere Bestseller und speichern Sie Ihre Favoriten.",
+      metaDesc: "Laniko Düfte, 50 ml. Entdecken Sie die Kollektion, unsere Bestseller und speichern Sie Ihre Favoriten.",
       brandAria: "Laniko, Startseite", cart: "Warenkorb", openCart: "Warenkorb öffnen", closeCart: "Warenkorb schließen", yourCart: "Ihr Warenkorb",
       subtotal: "Zwischensumme", shipNote: "Der Versand wird an der Kasse berechnet.", checkout: "Zur Kasse", redirecting: "Weiterleitung…",
       cartEmpty: "Ihr Warenkorb ist leer.", less: "Weniger", more: "Mehr", removeItem: "Aus dem Warenkorb entfernen",
@@ -71,7 +71,7 @@
     },
     fr: {
       title: "Laniko | Parfums",
-      metaDesc: "Eaux de parfum Laniko, 50 ml. Découvrez la collection, nos best-sellers et enregistrez vos favoris.",
+      metaDesc: "Parfums Laniko, 50 ml. Découvrez la collection, nos best-sellers et enregistrez vos favoris.",
       brandAria: "Laniko, accueil", cart: "Panier", openCart: "Ouvrir le panier", closeCart: "Fermer le panier", yourCart: "Votre panier",
       subtotal: "Sous-total", shipNote: "Les frais de livraison sont calculés lors du paiement.", checkout: "Commander", redirecting: "Redirection…",
       cartEmpty: "Votre panier est vide.", less: "Moins", more: "Plus", removeItem: "Retirer du panier",
@@ -98,7 +98,7 @@
     },
     pt: {
       title: "Laniko | Perfumes",
-      metaDesc: "Eaux de parfum Laniko, 50 ml. Descubra a coleção, os nossos mais vendidos e guarde os seus favoritos.",
+      metaDesc: "Perfumes Laniko, 50 ml. Descubra a coleção, os nossos mais vendidos e guarde os seus favoritos.",
       brandAria: "Laniko, início", cart: "Carrinho", openCart: "Abrir carrinho", closeCart: "Fechar carrinho", yourCart: "O seu carrinho",
       subtotal: "Subtotal", shipNote: "Os portes de envio são calculados no pagamento.", checkout: "Finalizar compra", redirecting: "A redirecionar…",
       cartEmpty: "O seu carrinho está vazio.", less: "Menos", more: "Mais", removeItem: "Remover do carrinho",
@@ -125,7 +125,7 @@
     },
     it: {
       title: "Laniko | Profumi",
-      metaDesc: "Eaux de parfum Laniko, 50 ml. Scopri la collezione, i nostri più venduti e salva i tuoi preferiti.",
+      metaDesc: "Profumi Laniko, 50 ml. Scopri la collezione, i nostri più venduti e salva i tuoi preferiti.",
       brandAria: "Laniko, home", cart: "Carrello", openCart: "Apri il carrello", closeCart: "Chiudi il carrello", yourCart: "Il tuo carrello",
       subtotal: "Subtotale", shipNote: "La spedizione viene calcolata al momento del pagamento.", checkout: "Procedi al pagamento", redirecting: "Reindirizzamento…",
       cartEmpty: "Il tuo carrello è vuoto.", less: "Meno", more: "Più", removeItem: "Rimuovi dal carrello",
@@ -152,7 +152,7 @@
     },
     es: {
       title: "Laniko | Perfumes",
-      metaDesc: "Eaux de parfum Laniko, 50 ml. Descubre la colección, nuestros más vendidos y guarda tus favoritos.",
+      metaDesc: "Perfumes Laniko, 50 ml. Descubre la colección, nuestros más vendidos y guarda tus favoritos.",
       brandAria: "Laniko, inicio", cart: "Carrito", openCart: "Abrir carrito", closeCart: "Cerrar carrito", yourCart: "Tu carrito",
       subtotal: "Subtotal", shipNote: "El envío se calcula al finalizar la compra.", checkout: "Finalizar compra", redirecting: "Redirigiendo…",
       cartEmpty: "Tu carrito está vacío.", less: "Menos", more: "Más", removeItem: "Quitar del carrito",
