@@ -392,7 +392,7 @@
     return `
       <section class="pd-s pd-intro">
         <h1>${esc(p.name)}</h1>
-        <p class="pd-sub">${esc(t("pdConcVal"))} · ${esc(t("pdSizeVal"))}</p>
+        <p class="pd-sub">${esc(t("pdSizeVal"))}</p>
         <p class="pd-price">${fmt(p.price)}</p>
         ${(p.notes || []).length && p.kind !== "set" ? `<div class="pd-acts"><button class="pd-act" type="button" data-chapter><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4.3 12 6c2.5-1.7 5-2 8-.5V19c-3-1.5-5.5-1.2-8 .5C9.5 17.8 7 17.5 4 19z"/><path d="M12 6v13.500"/></svg>${esc(t("chRead"))}</button></div>` : ""}
       </section>
@@ -400,7 +400,7 @@
       ${notes ? `<section class="pd-s"><h2>${esc(t("pdNotes"))}</h2><ul class="pd-notes">${notes}</ul></section>` : ""}
       ${notes ? `<section class="pd-s pd-evo" data-evo><h2>${esc(t("evoTitle"))}</h2><div class="evo-body"></div></section>` : ""}
       <section class="pd-s"><h2>${esc(t("pdDetails"))}</h2><dl class="pd-dl">
-        ${row("pdConc", t("pdConcVal"))}${row("pdSize", t("pdSizeVal"))}${row("pdShip", t("pdShipVal", { price: fmt(5) }))}${row("pdPay", t("pdPayVal"))}
+        ${row("pdSize", t("pdSizeVal"))}${row("pdShip", t("pdShipVal", { price: fmt(5) }))}${row("pdPay", t("pdPayVal"))}
       </dl></section>
       ${related}
       <section class="pd-s pd-end"><img src="/logo.svg" alt="Laniko" width="18" height="44"></section>`;
@@ -437,7 +437,7 @@
     const poster = $("pd-poster");
     poster.style.opacity = "1";
     poster.onerror = () => { poster.onerror = null; poster.src = p.image; };
-    poster.src = `/images/seq/${p.id}/00.webp?r=3`;
+    poster.src = `/images/seq/${p.id}/00.webp?r=4`;
     fillDetail(p);
     updateSndBtn();
     flyIn();

@@ -99,7 +99,7 @@ with sync_playwright() as p:
             cv2.imwrite(f"{d}/{n:02d}.webp", img, [cv2.IMWRITE_WEBP_QUALITY, 80])
         for f in os.listdir(d):
             if f.endswith(".webp") and int(f[:2]) >= NF: os.remove(f"{d}/{f}")
-        json.dump({"v": 2, "r": 3, "frames": NF, "turn": TURN, "push": PUSH, "lift": LIFT, "press": PRESS, "nz": nzs}, open(d + "/meta.json", "w"))
+        json.dump({"v": 2, "r": 4, "frames": NF, "turn": TURN, "push": PUSH, "lift": LIFT, "press": PRESS, "nz": nzs}, open(d + "/meta.json", "w"))
         print(pr["id"], NF, "frames", flush=True)
         pg.close()
     b.close()
