@@ -997,3 +997,33 @@ html[lang="zh"] .in-kick, html[lang="zh"] .in-go, html[lang="zh"] .in-skip { let
 .in-kick { margin: 0 0 6px; }
 html[dir="rtl"] .in-brand { gap: .32em; direction: ltr; }
 @media (prefers-reduced-motion: reduce) { .in-wash { animation: none; } .in-brand span, .in-orn { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; } .in-orn { transform: rotate(45deg) !important; } }
+
+/* ---------- refined look: quiet luxury (plain ground, centred logo, uppercase nav, square image-first tiles, hairline buttons) ---------- */
+body { background: var(--bg); }
+.chrome { border-bottom-color: var(--line); }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; padding: 12px 16px 4px; }
+.brand { grid-column: 2; }
+.top-actions { grid-column: 3; grid-row: 1; justify-self: end; gap: 0; }
+.top-actions button { border: 0; background: transparent; border-radius: 0; text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; padding: 8px; }
+#cart-count { background: transparent; color: inherit; min-width: 0; padding: 0; border-radius: 0; }
+#cart-count::before { content: "("; } #cart-count::after { content: ")"; }
+.tabs { justify-content: safe center; gap: 4px; padding: 0 4px; }
+.tabs a { letter-spacing: .16em; font-size: .68rem; padding: 12px 7px; border-bottom-width: 1px; }
+@media (min-width: 560px) { .tabs { gap: 10px; } .tabs a { letter-spacing: .22em; font-size: .72rem; padding: 12px 8px; } }
+.tabs a.tab-new { background: none; box-shadow: none; padding: 12px 7px; margin: 0; border-radius: 0; color: var(--gold); font-weight: 500; }
+.tabs a.tab-new::after { display: none; }
+.tabs a.tab-new:hover, .tabs a.tab-new:focus-visible { transform: none; box-shadow: none; }
+.page-head { padding: 44px 0 32px; }
+.page-head h2 { font-weight: 500; font-size: 1.55rem; letter-spacing: .26em; text-transform: uppercase; }
+.page-head p { font-family: var(--serif); font-style: italic; font-size: 1.2rem; letter-spacing: .02em; margin-top: 12px; }
+.grid { grid-template-columns: 1fr; gap: 40px 28px; }
+@media (min-width: 560px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } main { max-width: 1180px; } }
+.card { background: transparent; border: 0; border-radius: 0; text-align: center; }
+.card .body { padding: 18px 4px 4px; align-items: center; gap: 8px; }
+.card h3 { font-weight: 500; font-size: 1.15rem; letter-spacing: .24em; text-transform: uppercase; }
+.card .price { font-weight: 400; letter-spacing: .12em; color: var(--muted); font-size: .9rem; }
+.card .add { background: transparent; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; width: 100%; max-width: 240px; margin-top: 6px; padding: 12px; text-transform: uppercase; letter-spacing: .2em; font-size: .72rem; transition: background .25s, color .25s; }
+.card .add:hover, .card .add:focus-visible { background: var(--fg); color: var(--bg); }
+.foot { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 40px; letter-spacing: .08em; }
+@media (min-width: 560px) { .page-head h2 { font-size: 1.9rem; letter-spacing: .32em; } }
