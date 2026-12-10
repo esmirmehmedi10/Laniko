@@ -182,6 +182,8 @@
   }
   $("tab-new").addEventListener("click", (e) => { e.preventDefault(); openNewPopup(); });
 
+  $("hero-cta").addEventListener("click", (e) => { e.preventDefault(); $("products").scrollIntoView({ behavior: "smooth" }); });
+
   function renderPage() {
     const route = currentRoute();
     const cfg = ROUTES[route];
@@ -192,6 +194,7 @@
     const curTab = document.querySelector(".tabs a[aria-current]");                      // keep the open page's tab in view in the sideways-scrolling row
     if (curTab && curTab.parentElement) { const row = curTab.parentElement; row.scrollTo({ left: curTab.offsetLeft - (row.clientWidth - curTab.offsetWidth) / 2, behavior: "smooth" }); }
     updateNewTab();
+    document.body.dataset.route = route;
     $("page-title").textContent = t(cfg.title);
     $("page-sub").textContent = t(cfg.sub);
     // "About us" is a story, not a product list

@@ -1027,3 +1027,21 @@ body { background: var(--bg); }
 .card .add:hover, .card .add:focus-visible { background: var(--fg); color: var(--bg); }
 .foot { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 40px; letter-spacing: .08em; }
 @media (min-width: 560px) { .page-head h2 { font-size: 1.9rem; letter-spacing: .32em; } }
+
+/* hero on the home page: full-screen, dark marble, one tagline, one action */
+.hero-cta { display: none; }
+body[data-route="perfumes"] .page-head {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  width: 100vw; margin: -16px calc(50% - 50vw) 48px; padding: 0 24px; min-height: calc(100svh - 118px);
+  background: linear-gradient(rgba(8,6,3,.35), rgba(8,6,3,.65)), url(/images/welcome-tall-2.webp) center / cover;
+  color: #f3e7c9;
+}
+@media (min-width: 700px) { body[data-route="perfumes"] .page-head { background-image: linear-gradient(rgba(8,6,3,.35), rgba(8,6,3,.65)), url(/images/welcome-wide-2.webp); } }
+body[data-route="perfumes"] .page-head h2 { font-size: clamp(2rem, 8vw, 3.6rem); letter-spacing: .3em; padding-inline-start: .3em; color: #f3e7c9; }
+body[data-route="perfumes"] .page-head p { color: #d6c8a6; font-size: clamp(1.15rem, 4vw, 1.5rem); margin-top: 18px; max-width: 28ch; }
+body[data-route="perfumes"] .hero-cta {
+  display: inline-block; margin-top: 40px; padding: 14px 34px; border: 1px solid #d9b96a; color: #f3e7c9; text-decoration: none;
+  text-transform: uppercase; letter-spacing: .28em; font-size: .74rem; transition: background .25s, color .25s;
+}
+body[data-route="perfumes"] .hero-cta:hover, body[data-route="perfumes"] .hero-cta:focus-visible { background: #d9b96a; color: #1d1d1b; outline: none; }
+.grid .pic-desc { display: none; }
