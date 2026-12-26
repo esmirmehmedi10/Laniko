@@ -40,7 +40,7 @@ export function openChapter(ctx, p, { onClose } = {}) {
 
   const el = document.createElement("div");
   el.className = "ch"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", p.name);
-  el.style.setProperty("--bg", th.bgDark || "#0c0a07"); el.style.setProperty("--gl", th.glow || "#c9a25a"); el.style.setProperty("--sm", th.smoke || "#f0d9a8");
+  el.style.setProperty("--wall", p.wall || "#2a2522"); el.style.setProperty("--ink", p.ink || "#fff"); el.style.setProperty("--deep", th.bgDark || "#0c0a07");
   el.innerHTML = `
     <div class="ch-glow" aria-hidden="true"></div>
     <div class="ch-chrome">
@@ -49,7 +49,7 @@ export function openChapter(ctx, p, { onClose } = {}) {
     <nav class="ch-dots" aria-hidden="true"></nav>
     <div class="ch-scroll">
       <section class="ch-s ch-cover">
-        <img class="ch-logo rv" style="--d:.1s" src="/logo.svg" alt="" width="20" height="50">
+        <svg class="mark ch-logo rv" style="--d:.1s" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg>
         <p class="ch-kick rv" style="--d:.35s">${esc(t("chKicker"))}</p>
         <h1 class="rv" style="--d:.6s">${esc(p.name)}</h1>
         ${ORNAMENT.replace('class="ch-orn"', 'class="ch-orn rv" style="--d:.95s"')}
@@ -68,7 +68,7 @@ export function openChapter(ctx, p, { onClose } = {}) {
         <p class="ch-big rv" style="--d:.3s">${esc(t("chWhenS", { n: joinList(I, when) }))}</p>
       </section>` : ""}
       <section class="ch-s ch-end">
-        <div class="ch-arch rv" style="--d:0s"><img src="${esc(p.image)}" alt="${esc(p.name)}"></div>
+        <div class="ch-arch rv" style="--d:0s"><img src="${esc(p.tile || p.image)}" alt="${esc(p.name)}"></div>
         <h2 class="ch-name rv" style="--d:.25s">${esc(p.name)}</h2>
         <p class="ch-p rv" style="--d:.45s">${esc(t("chEnd"))}</p>
         <div class="ch-cta rv" style="--d:.65s">

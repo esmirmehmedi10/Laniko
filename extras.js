@@ -138,7 +138,7 @@ export function openMood(ctx) {
 
   const form = (msg) => {
     box.innerHTML = `
-      <button class="qz-x" data-md="close" aria-label="${esc(t("qzClose"))}">✕</button>
+      <button class="qz-x" data-md="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("moodKicker"))}</p>
       <h2 class="qz-q">${esc(t("moodTitle"))}</h2>
       <textarea class="md-text" rows="3" maxlength="200" placeholder="${esc(t("moodPh"))}" aria-label="${esc(t("moodTitle"))}">${esc(last)}</textarea>
@@ -166,10 +166,10 @@ export function openMood(ctx) {
   };
   const result = (best, why) => {
     box.innerHTML = `
-      <button class="qz-x" data-md="close" aria-label="${esc(t("qzClose"))}">✕</button>
+      <button class="qz-x" data-md="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("qzMatch"))}</p>
       <div class="qz-res">
-        <img src="${esc(best.image)}" alt="${esc(best.name)}">
+        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}">
         <h2>${esc(best.name)}</h2>
         ${why ? `<p class="md-why">${esc(why)}</p>` : `<p class="md-why">${esc(I.desc(best.id) || best.description)}</p>`}
         <p class="qz-price">${fmt(best.price)}</p>
@@ -199,13 +199,6 @@ export function openMood(ctx) {
 // =====================================================================================================
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
-function spaced(c, text, x, y, sp) {                     // centred, letter-spaced text (Arabic must stay joined: no spacing)
-  if (!sp) { c.textAlign = "center"; c.fillText(text, x, y); return; }
-  const chars = [...text], w = chars.reduce((s, ch) => s + c.measureText(ch).width + sp, 0) - sp;
-  let cx = x - w / 2;
-  c.textAlign = "left";
-  chars.forEach((ch) => { c.fillText(ch, cx, y); cx += c.measureText(ch).width + sp; });
-}
 function fitFont(c, text, weight, size, family, maxW) {
   let s = size;
   c.font = `${weight} ${s}px ${family}`;
@@ -217,49 +210,28 @@ export async function makeScentCard(ctx, p) {
   const { I } = ctx, t = I.t, W = 1080, H = 1920, ar = I.lang === "ar";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
-  const th = p.theme || {};
-  const serif = '"Cormorant Garamond", "Times New Roman", Georgia, serif';
-  const sans = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  try { await Promise.race([document.fonts.load('600 100px "Cormorant Garamond"'), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
-  const [img, logo] = await Promise.all([loadImg(p.image), loadImg("/logo.svg").catch(() => null)]);
-  // background: the perfume's own colours
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, th.bgDark || "#14100a"); g.addColorStop(0.55, "#0c0a07"); g.addColorStop(1, "#050403");
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const rg = c.createRadialGradient(W / 2, 900, 80, W / 2, 900, 900);
-  rg.addColorStop(0, (th.glow || "#c9a25a") + "55"); rg.addColorStop(1, "rgba(0,0,0,0)");
-  c.fillStyle = rg; c.fillRect(0, 0, W, H);
-  c.direction = ar ? "rtl" : "ltr";
-  // logo in gold
+  const wall = p.wall || "#2a2522", ink = p.ink || "#fff", font = '"Jost", "Alexandria", "PingFang SC", "Noto Sans SC", sans-serif';
+  try { await Promise.race([Promise.all([document.fonts.load('500 100px "Jost"', p.name), document.fonts.load('500 100px "Alexandria"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
+  const [img, logo] = await Promise.all([loadImg(p.tile || p.image), loadImg("/logo.svg").catch(() => null)]);
+  // the bottle in its room fills the top, the wall colour carries the words
+  c.fillStyle = wall; c.fillRect(0, 0, W, H);
+  c.drawImage(img, 0, 0, W, W * img.naturalHeight / img.naturalWidth);
+  const top = W * 4 / 3, x = ar ? W - 72 : 72;
+  c.fillStyle = wall; c.fillRect(0, top, W, H - top);
+  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = ar ? "right" : "left"; c.fillStyle = ink;
+  const line = (text, size, weight, y, max) => { fitFont(c, text, weight, size, font, max); c.fillText(text, x, y); };
+  c.font = `400 38px ${font}`; c.fillText(t("scardTitle"), x, top + 96);
+  line(p.name, 150, 500, top + 240, W - 144);
+  const notes = (p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join(", ");
+  let ns = 40; c.font = `400 ${ns}px ${font}`;
+  while (ns > 22 && c.measureText(notes).width > W - 144 - 100) { ns -= 2; c.font = `400 ${ns}px ${font}`; }
+  c.fillText(notes, x, top + 318);
+  c.font = `500 34px ${font}`; c.fillText(location.host, x, H - 72);
   if (logo) {
-    const lh = 150, lw = lh * (logo.naturalWidth / logo.naturalHeight || 0.4);
-    const oc = document.createElement("canvas"); oc.width = Math.ceil(lw); oc.height = lh;
-    const o = oc.getContext("2d"); o.drawImage(logo, 0, 0, lw, lh); o.globalCompositeOperation = "source-in"; o.fillStyle = "#d9b96a"; o.fillRect(0, 0, lw, lh);
-    c.drawImage(oc, (W - lw) / 2, 84);
+    const lh = 150, lw = Math.ceil(lh * 631 / 1595), oc = document.createElement("canvas"); oc.width = lw; oc.height = lh;
+    const o = oc.getContext("2d"); o.drawImage(logo, 0, 0, lw, lh); o.globalCompositeOperation = "source-in"; o.fillStyle = ink; o.fillRect(0, 0, lw, lh);
+    c.drawImage(oc, ar ? 72 : W - 72 - lw, H - 72 - lh);
   }
-  c.fillStyle = "#d9b96a"; c.textBaseline = "alphabetic";
-  c.font = `500 34px ${sans}`;
-  spaced(c, (ar ? t("scardTitle") : t("scardTitle").toLocaleUpperCase(I.lang)), W / 2, 330, ar ? 0 : 9);
-  // the picture, framed
-  const x = 90, y = 380, w = 900, h = 1200, r = 26;
-  c.save();
-  c.beginPath(); c.roundRect(x, y, w, h, r); c.clip();
-  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  c.drawImage(img, x + (w - img.naturalWidth * k) / 2, y + (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
-  c.restore();
-  c.lineWidth = 3; c.strokeStyle = "rgba(217,185,106,.75)"; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
-  // name, notes, address
-  c.fillStyle = "#f6ecd2";
-  fitFont(c, p.name, 600, 138, serif, 900);
-  spaced(c, p.name, W / 2, 1730, 0);
-  c.fillStyle = "#cdbd93";
-  const raw = (p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join("  ·  ");
-  const notes = ar ? raw : raw.toLocaleUpperCase(I.lang), nsp = ar ? 0 : 3;
-  let ns = 32; c.font = `500 ${ns}px ${sans}`;
-  while (ns > 18 && c.measureText(notes).width + notes.length * nsp > 900) { ns -= 2; c.font = `500 ${ns}px ${sans}`; }
-  spaced(c, notes, W / 2, 1796, nsp);
-  c.fillStyle = "rgba(217,185,106,.7)"; c.font = `400 30px ${sans}`;
-  spaced(c, location.host, W / 2, 1866, 0);
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
 }
 
@@ -309,12 +281,12 @@ export function openGift(ctx, g, { preview = false, onClose } = {}) {
   const ORN = '<svg class="gf-orn" viewBox="0 0 120 14" aria-hidden="true"><path d="M0 7H48M72 7H120"/><path d="M60 1.5 63.5 7 60 12.5 56.5 7Z"/></svg>';
   el.innerHTML = `
     <button class="gf-x" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <img class="gf-logo" src="/logo.svg" alt="" width="14" height="36">
+    <svg class="mark gf-logo" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg>
     <p class="gf-kicker"><span>${esc(preview ? t("giftPreview") : t("giftForYou"))}</span></p>
     <button class="gf-stage" aria-label="${esc(t("giftOpen"))}">
       <span class="gf-floor"></span>
       <span class="gf-beam"></span>
-      <span class="gf-items">${items.map((p, i) => `<span class="gf-item" style="--i:${i};--n:${items.length}"><img src="${esc(p.image)}" alt="${esc(p.name)}"></span>`).join("")}</span>
+      <span class="gf-items">${items.map((p, i) => `<span class="gf-item" style="--i:${i};--n:${items.length}"><img src="${esc(p.tile || p.image)}" alt="${esc(p.name)}"></span>`).join("")}</span>
       <span class="gf-box">
         <svg class="gf-body" viewBox="0 0 220 120" aria-hidden="true"><defs>${GOLD}${SHADE}</defs>
           <rect x="10" y="0" width="200" height="120" rx="3" style="fill:var(--bx)"/><rect x="10" y="0" width="200" height="120" rx="3" fill="url(#gfs)"/>

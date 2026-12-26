@@ -5,16 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Thank you | Laniko</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap">
+  <link rel="preload" href="/fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var _t=localStorage.getItem("laniko-theme");document.documentElement.dataset.theme=(_t==="dark"||(_t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";}catch(e){}</script>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=4">
 </head>
-<body>
+<body class="thanks">
   <div class="center">
-    <a href="/" class="brand" aria-label="Laniko, home"><img src="/logo.svg" alt="Laniko" width="21" height="52"></a>
-    <h1 style="font-family: var(--serif); font-weight: 600;" data-i18n="thanksTitle">Thank you for your order!</h1>
+    <a href="/" class="brand" aria-label="Laniko, home"><img src="/logo.svg" alt="Laniko" width="30" height="76"></a>
+    <h1 data-i18n="thanksTitle">Thank you for your order!</h1>
     <p data-i18n="thanksBody">Your payment went through. A receipt is on its way to your email.</p>
     <div id="gift-send" class="gift-send" hidden>
       <h2 data-i18n="giftSendTitle">Send your gift</h2>
@@ -23,11 +21,11 @@
       <button id="gs-copy" class="act" type="button" data-i18n="giftCopy">Copy the link</button>
       <a id="gs-open" class="act" data-i18n="giftSee">See how it looks</a>
     </div>
-    <p><a href="/" data-i18n="back">Back to the shop</a></p>
+    <p><a class="btn" href="/" data-i18n="back">Back to the shop</a></p>
   </div>
-  <script src="/i18n.js"></script>
-  <script src="/i18n-extra.js"></script>
-  <script src="/i18n-more.js"></script>
+  <script src="/i18n.js?v=4"></script>
+  <script src="/i18n-extra.js?v=4"></script>
+  <script src="/i18n-more.js?v=4"></script>
   <script>
     try { localStorage.removeItem("shop-cart-v1"); localStorage.removeItem("laniko-gift"); } catch (e) {}
     window.I18N.applyStatic();

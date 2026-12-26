@@ -77,7 +77,7 @@ export function openNote(ctx, key, siblings) {
     ? `<div class="ns-chips">${siblings.map((n) => `<button data-ns-note="${esc(n)}"${n === key ? ' class="on"' : ""}>${esc(I.noteName(n))}</button>`).join("")}</div>` : "";
   back.innerHTML = `
     <div class="ns" role="dialog" aria-modal="true" aria-label="${esc(I.noteName(key))}" style="--nc:${info[1]}">
-      <button class="ns-x" data-ns="close" aria-label="${esc(I.t("noteClose"))}">✕</button>
+      <button class="ns-x" data-ns="close" aria-label="${esc(I.t("noteClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <svg class="ns-art" viewBox="0 0 120 120" aria-hidden="true">${ART[info[0]]()}</svg>
       <p class="ns-kicker">${esc(I.t("noteFamily"))} · ${esc(I.t("fam_" + info[0]))}</p>
       <h3>${esc(I.noteName(key))}</h3>
@@ -131,7 +131,7 @@ export function openQuiz(ctx) {
     if (i >= QUESTIONS.length) return result();
     const qn = QUESTIONS[i];
     box.innerHTML = `
-      <button class="qz-x" data-qz="close" aria-label="${esc(t("qzClose"))}">✕</button>
+      <button class="qz-x" data-qz="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("qzStep", { n: i + 1 }))}</p>
       <div class="qz-dots">${QUESTIONS.map((_, k) => `<span class="${k < i ? "done" : k === i ? "now" : ""}"></span>`).join("")}</div>
       <h2 class="qz-q">${esc(t(qn.q))}</h2>
@@ -142,10 +142,10 @@ export function openQuiz(ctx) {
     const ranked = products.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || (a.p.rank || 9) - (b.p.rank || 9));
     const best = ranked[0].p, others = ranked.slice(1, 3).map((r) => r.p);
     box.innerHTML = `
-      <button class="qz-x" data-qz="close" aria-label="${esc(t("qzClose"))}">✕</button>
+      <button class="qz-x" data-qz="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("qzMatch"))}</p>
-      <div class="qz-res" style="--p-dark:${esc((best.theme && best.theme.bgDark) || "#0d0c0a")}">
-        <img src="${esc(best.image)}" alt="${esc(best.name)}">
+      <div class="qz-res">
+        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}">
         <h2>${esc(best.name)}</h2>
         <p class="qz-notes">${(best.notes || []).slice(0, 4).map((n) => esc(I.noteName(n))).join(" · ")}</p>
         <p class="qz-price">${fmt(best.price)}</p>
@@ -154,7 +154,7 @@ export function openQuiz(ctx) {
         <button class="qz-sec" data-qz-card="${esc(best.id)}">${esc(t("scardBtn"))}</button>
       </div>
       <p class="qz-also">${esc(t("qzAlso"))}</p>
-      <div class="qz-others">${others.map((o) => `<button data-qz-open="${esc(o.id)}"><img src="${esc(o.image)}" alt=""><span>${esc(o.name)}</span></button>`).join("")}</div>
+      <div class="qz-others">${others.map((o) => `<button data-qz-open="${esc(o.id)}"><img src="${esc(o.tile || o.image)}" alt=""><span>${esc(o.name)}</span></button>`).join("")}</div>
       <button class="qz-back-btn" data-qz="again">${esc(t("qzAgain"))}</button>`;
   };
   box.addEventListener("click", async (e) => {
@@ -186,7 +186,7 @@ export function renderCompare(ctx, root) {
   const notes = (p) => `<ul class="cmp-notes">${(p.notes || []).map((n) => `<li>${esc(I.noteName(n))}</li>`).join("")}</ul>`;
   const head = (p) => `
     <div class="cmp-head">
-      <button class="cmp-pic" data-open="${esc(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"></button>
+      <button class="cmp-pic" data-open="${esc(p.id)}"><img src="${esc(p.tile || p.image)}" alt="${esc(p.name)}"></button>
       <h3 data-open="${esc(p.id)}">${esc(p.name)}</h3>
       <span class="price">${fmt(p.price)}</span>
     </div>`;

@@ -18,6 +18,8 @@
   let wish = loadJSON(WISH_KEY, []); // [productId, ...]
   const byId = (id) => products.find((p) => p.id === id) || sets.find((p) => p.id === id);
   const nameOf = (p) => (p.kind === "set" ? t("setName") : p.name);
+  const tileOf = (p) => p.tile || p.image;                        // the bottle in its sunlit room (images/rooms/)
+  const wallVars = (p) => `--wall:${p.wall || "#2a2522"};--shade:${p.shade || "#171412"};--ink:${p.ink || "#fff"};--lit-ink:${p.ink || "#fff"}`;
   const descOf = (p) => I.desc(p.id) || p.description;
 
   function esc(s) {
@@ -62,7 +64,7 @@
 
   // ---- pages: the home page is the plain address (/); the others are #/discover and #/wishlist ----
   const ROUTES = {
-    "perfumes": { title: "collectionTitle", sub: "collectionSub", list: () => products, empty: "emptyPerfumes" },
+    "perfumes": { title: "collectionTitle", sub: "collectionSub", home: true },
     "discover": { title: "disTitle", sub: "disSub", discover: true },
     "wishlist": { title: "wishTitle", sub: "wishSub", list: () => wish.map(byId).filter(Boolean), empty: "emptyWish" },
     "compare": { title: "cmpTitle", sub: "cmpSub", list: () => products, empty: "emptyPerfumes", custom: true },
@@ -80,16 +82,13 @@
 
   function cardHTML(p, route) {
     const liked = wish.includes(p.id);
-    const rank = route === "top-sellers" && p.rank ? `<span class="rank">${p.rank}</span>` : "";
     return `
       <article class="card">
         <div class="media">
           <button class="imgbtn" data-open="${esc(p.id)}" aria-label="${esc(p.name)}">
-            <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
-            <span class="pic-desc">${esc(descOf(p))}</span>
+            <img src="${esc(tileOf(p))}" alt="${esc(p.name)}" width="900" height="1200" loading="lazy">
           </button>
           <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
-          ${rank}
         </div>
         <div class="body">
           <h3 data-open="${esc(p.id)}">${esc(p.name)}</h3>
@@ -99,23 +98,61 @@
       </article>`;
   }
 
-  function setCardHTML(s) {
+  // the Discovery Set as it appears among saved perfumes is not a card: it has its own band on the home page
+  function setBandHTML(s) {
     return `
-      <article class="card set-card">
-        <div class="media">
-          <img src="${esc(s.image)}" alt="${esc(nameOf(s))}" loading="lazy">
-          <span class="set-chip">${esc(t("setChip"))}</span>
+      <section class="setband">
+        <div class="setband-t">
+          <h2>${esc(nameOf(s))}</h2>
+          <p class="setband-sub">${esc(t("setSub"))}</p>
+          <p>${esc(t("setCredit", { amount: fmt(s.credit || s.price) }))}</p>
+          <div class="buy"><span class="price">${fmt(s.price)}</span><button class="btn" data-add="${esc(s.id)}">${esc(t("add"))}</button></div>
         </div>
-        <div class="body">
-          <h3>${esc(nameOf(s))}</h3>
-          <p class="set-sub">${esc(t("setSub"))}</p>
-          <p class="set-credit">${esc(t("setCredit", { amount: fmt(s.credit || s.price) }))}</p>
-          <span class="price">${fmt(s.price)}</span>
-          <button class="add" data-add="${esc(s.id)}">${esc(t("add"))}</button>
-        </div>
-      </article>`;
+        <img src="${esc(s.room)}.webp?v=1" srcset="${esc(s.room)}-s.webp?v=1 1300w, ${esc(s.room)}.webp?v=1 2600w" sizes="(min-width: 860px) 62vw, 100vw" width="2600" height="1300" alt="${esc(products.map((p) => p.name).join(", "))}" loading="lazy">
+      </section>`;
   }
 
+  // the first screen: five coloured walls side by side, one of them open
+  let openRoom = "";
+  function roomsHTML() {
+    if (!byId(openRoom)) openRoom = (products.find((p) => p.featured) || products[0]).id;
+    return `<div class="rooms" role="group" aria-label="${esc(t("collectionTitle"))}">${products.map((p) => {
+      const on = p.id === openRoom, liked = wish.includes(p.id);
+      return `
+      <article class="room${on ? " on" : ""}" data-room="${esc(p.id)}" style="${wallVars(p)}">
+        <img class="room-img" src="${esc(p.room)}.webp?v=1" srcset="${esc(p.room)}-s.webp?v=1 1300w, ${esc(p.room)}.webp?v=1 2600w" sizes="(min-width: 860px) 115vw, 240vw" width="2600" height="1300" alt="" ${on ? 'fetchpriority="high"' : ""}>
+        <button class="room-tab" type="button" data-room-open="${esc(p.id)}" aria-expanded="${on}" aria-label="${esc(p.name)}, ${fmt(p.price)}"><span>${esc(p.name)}</span></button>
+        <div class="room-in"${on ? "" : " inert"}>
+          <button class="room-pic" type="button" data-open="${esc(p.id)}" tabindex="-1" aria-hidden="true"></button>
+          <div class="room-t">
+            <h2><a href="#/perfume/${esc(p.id)}">${p.name.split(" ").map((w) => `<span>${esc(w)}</span>`).join(" ")}</a></h2>
+            <p class="room-d">${esc(descOf(p))}</p>
+            <div class="buy">
+              <span class="price">${fmt(p.price)}<small>${esc(t("pdSizeVal"))}</small></span>
+              <button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button>
+              <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
+            </div>
+          </div>
+        </div>
+      </article>`; }).join("")}</div>`;
+  }
+  function showRoom(id) {
+    openRoom = id;
+    document.querySelectorAll(".room").forEach((r) => {
+      const on = r.dataset.room === id;
+      r.classList.toggle("on", on);
+      r.querySelector(".room-tab").setAttribute("aria-expanded", String(on));
+      r.querySelector(".room-in").inert = !on;
+    });
+  }
+  function homeHTML() {
+    return `${roomsHTML()}${sets.map(setBandHTML).join("")}
+      <section class="ways"><h2>${esc(t("disTitle"))}</h2><p class="lead">${esc(t("disSub"))}</p>${discoverHTML()}</section>
+      <section class="manifesto"><svg class="mark" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg>
+        <div><h2>${esc(t("abTag"))}</h2><p>${esc(t("inL2"))}</p><p>${esc(t("inL3"))}</p><a class="btn" href="#/about">${esc(t("abTab"))}</a></div></section>`;
+  }
+
+  const ICON_X = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
   const ICON_SHARE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/></svg>';
   function pageActions(route) {
     const el = $("page-actions");
@@ -126,7 +163,7 @@
     el.innerHTML = h;
   }
 
-  // the Discover page: three guided ways to find a perfume, shown as quiet numbered cards
+  // three guided ways to find a perfume: on the home page and on the Discover page
   const DIS_ICONS = {
     quiz: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M30.5 17.5 27 27l-9.5 3.5L21 21z"/><circle cx="24" cy="24" r="1.6" class="f"/></svg>',
     mood: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 11h30a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H25l-8 7v-7H9a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3z"/><path d="M16 21.500c2-2.5 3.5-2.5 5.5 0s3.5 2.5 5.5 0 3.5-2.5 5 0"/></svg>',
@@ -143,47 +180,6 @@
       </button>`).join("")}</div>`;
   }
 
-  // ---- the "New" pop-up: the newest fragrance in a quiet gold-framed window, opened from the gold tab ----
-  let newEl = null;
-  function openNewPopup() {
-    const p = products.find((x) => x.featured);
-    if (!p || newEl) return;
-    const th = p.theme || {}, tagKey = "chT_" + p.id.replace(/-/g, "_"), tag = t(tagKey) === tagKey ? "" : t(tagKey);
-    const el = document.createElement("div");
-    el.className = "nwp-back"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", t("newTab") + " · " + p.name);
-    el.innerHTML = `<div class="nwp"><button class="nwp-x" type="button" aria-label="${esc(t("closeLang"))}">✕</button>
-      <article class="nw-card" style="--bg:${th.bgDark || "#0c0a07"};--gl:${th.glow || "#c9a25a"}">
-        <a class="nw-img" href="#/perfume/${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"></a>
-        <div class="nw-body">
-          <p class="nw-kick"><span>✦</span> ${esc(t("newTab"))}</p>
-          <h3>${esc(p.name)}</h3>
-          ${tag ? `<p class="nw-tag">${esc(tag)}</p>` : ""}
-          <p class="nw-desc">${esc(descOf(p))}</p>
-          <p class="nw-notes">${(p.notes || []).map((n) => `<span>${esc(I.noteName(n))}</span>`).join("")}</p>
-          <div class="nw-cta"><a class="nw-go" href="#/perfume/${esc(p.id)}">${esc(t("newGo"))}</a><button class="nw-story" type="button">${esc(t("chRead"))}</button></div>
-        </div>
-      </article></div>`;
-    document.body.appendChild(el);
-    newEl = el; updateLock();
-    requestAnimationFrame(() => el.classList.add("in"));
-    const close = () => {
-      if (!newEl) return; newEl = null; el.classList.remove("in"); el.classList.add("out"); updateLock();
-      document.removeEventListener("keydown", onKey, true);
-      setTimeout(() => el.remove(), 380);
-    };
-    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-    document.addEventListener("keydown", onKey, true);
-    el.addEventListener("click", (e) => {
-      if (e.target === el || e.target.closest(".nwp-x")) return close();
-      if (e.target.closest("a.nw-img, a.nw-go")) { close(); return; }                      // the link then opens the perfume page
-      if (e.target.closest(".nw-story")) { close(); import("/chapter.js").then((m) => m.openChapter(featureCtx(), p)); }
-    });
-    el.querySelector(".nwp-x").focus({ preventScroll: true });
-  }
-  $("tab-new").addEventListener("click", (e) => { e.preventDefault(); openNewPopup(); });
-
-  $("hero-cta").addEventListener("click", (e) => { e.preventDefault(); $("products").scrollIntoView({ behavior: "smooth" }); });
-
   function renderPage() {
     const route = currentRoute();
     const cfg = ROUTES[route];
@@ -197,6 +193,8 @@
     document.body.dataset.route = route;
     $("page-title").textContent = t(cfg.title);
     $("page-sub").textContent = t(cfg.sub);
+    document.querySelector(".page-head").classList.toggle("sr-only", !!cfg.home);     // the rooms are the headline there
+    $("products").className = cfg.home ? "home" : "grid";
     // "About us" is a story, not a product list
     document.querySelector(".page-head").hidden = !!cfg.story;
     $("page-actions").hidden = !!cfg.story;
@@ -209,6 +207,7 @@
     import("/about.js").then((m) => m.unmountStory()).catch(() => {});
     if (!products.length) return;
     pageActions(route);
+    if (cfg.home) { $("products").innerHTML = homeHTML(); watchImages($("products")); return; }
     if (cfg.discover) { $("products").innerHTML = discoverHTML(); return; }
     if (cfg.custom) { loadFeatures().then((m) => { if (currentRoute() === route) m.renderCompare(featureCtx(), $("products")); }); return; }
     const list = cfg.list();
@@ -217,7 +216,7 @@
       $("products").innerHTML = `<div class="empty"><p>${esc(t(cfg.empty))}</p>${cta}</div>`;
       return;
     }
-    $("products").innerHTML = list.map((p) => cardHTML(p, route)).join("") + (route === "perfumes" ? sets.map(setCardHTML).join("") : "");
+    $("products").innerHTML = list.map((p) => cardHTML(p, route)).join("");
     watchImages($("products"));
   }
 
@@ -298,14 +297,13 @@
       if (!ok) return; ok = false;
       const t0 = e.changedTouches[0], dx = t0.clientX - sx, dy = t0.clientY - sy;
       if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.7 || Date.now() - st > 800) return;
-      const tabs = [...document.querySelectorAll(".tabs a")].filter((x) => !x.hidden);
+      const tabs = [...document.querySelectorAll(".tabs a")].filter((x) => !x.hidden && x.id !== "tab-new");
       const route = currentRoute(), at = tabs.findIndex((x) => x.dataset.route === (route === "compare" ? "discover" : route));
       if (at < 0) return;
       const rtl = document.documentElement.dir === "rtl";
       const to = tabs[at + (dx > 0 ? -1 : 1) * (rtl ? -1 : 1)];                                        // swipe right = the page on the left
       if (!to) return;
       to.click();
-      if (to.id === "tab-new") return;                                                                   // the New tab opens a pop-up window: nothing to slide
       const m = document.querySelector("main");
       m.classList.remove("sw-l", "sw-r"); void m.offsetWidth; m.classList.add(dx > 0 ? "sw-l" : "sw-r");
       setTimeout(() => m.classList.remove("sw-l", "sw-r"), 450);
@@ -390,7 +388,7 @@
   function detailHTML(p) {
     const notes = (p.notes || []).map((n) => `<li><button class="note-chip" data-note="${esc(n)}">${esc(I.noteName(n))}</button></li>`).join("");
     const others = products.filter((o) => o.id !== p.id);
-    const related = others.length ? `<section class="pd-s pd-rel"><h2>${esc(t("alsoLike"))}</h2><div class="rel-row">${others.map((o) => `<button class="rel" data-rel="${esc(o.id)}"><img src="${esc(o.image)}" alt="" loading="lazy"><span>${esc(o.name)}</span><em>${fmt(o.price)}</em></button>`).join("")}</div></section>` : "";
+    const related = others.length ? `<section class="pd-s pd-rel"><h2>${esc(t("alsoLike"))}</h2><div class="rel-row">${others.map((o) => `<button class="rel" data-rel="${esc(o.id)}"><img src="${esc(tileOf(o))}" alt="" loading="lazy"><span>${esc(o.name)}</span><em>${fmt(o.price)}</em></button>`).join("")}</div></section>` : "";
     const row = (k, v) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`;
     return `
       <section class="pd-s pd-intro">
@@ -406,7 +404,7 @@
         ${row("pdSize", t("pdSizeVal"))}${row("pdShip", t("pdShipVal", { price: fmt(5) }))}${row("pdPay", t("pdPayVal"))}
       </dl></section>
       ${related}
-      <section class="pd-s pd-end"><img src="/logo.svg" alt="Laniko" width="18" height="44"></section>`;
+      <section class="pd-s pd-end"><svg class="mark" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg></section>`;
   }
 
   function fillDetail(p) {
@@ -433,6 +431,7 @@
     const th = p.theme || {};
     d.style.setProperty("--v-dark", th.bgDark || "#0d0c0a");
     d.style.setProperty("--v-glow", th.glow || "#8a6a2f");
+    d.style.setProperty("--wall", p.wall || "#2a2522"); d.style.setProperty("--ink", p.ink || "#fff"); d.style.setProperty("--shade", p.shade || "#171412");
     d.hidden = false;
     document.body.style.overflow = "hidden";
     $("pd-scroll").scrollTop = 0;
@@ -498,7 +497,7 @@
 
   // the page behind must not scroll while a window is open
   function updateLock() {
-    document.body.style.overflow = (detailId || !$("viewer").hidden || gate || welcomeEl || introEl || newEl) ? "hidden" : "";
+    document.body.style.overflow = (detailId || !$("viewer").hidden || gate) ? "hidden" : "";
   }
 
   // ---- 3D viewer ----
@@ -574,7 +573,7 @@
           const p = byId(id);
           return `
           <div class="line">
-            <img src="${esc(p.image)}" alt="">
+            <img src="${esc(tileOf(p))}" alt="" width="60" height="80">
             <div class="info"><strong>${esc(nameOf(p))}</strong><br>${fmt(p.price)}</div>
             <div class="qty">
               <button data-dec="${esc(id)}" aria-label="${esc(t("less"))}">−</button>
@@ -629,6 +628,7 @@
 
   async function checkout() {
     const btn = $("checkout-btn");
+    $("cart-err").hidden = true;
     btn.disabled = true;
     btn.textContent = t("redirecting");
     try {
@@ -643,7 +643,7 @@
       try { if (gift.on) localStorage.setItem(GIFT_LAST, JSON.stringify(giftData())); else localStorage.removeItem(GIFT_LAST); } catch {}
       window.location.href = data.url;
     } catch (e) {
-      showStatus(t("checkoutFail"), true);
+      $("cart-err").textContent = t("checkoutFail"); $("cart-err").hidden = false;      // next to the button: the cart covers the page on a phone
       btn.disabled = false;
       btn.textContent = t("checkout");
     }
@@ -656,7 +656,7 @@
     el.hidden = false;
   }
 
-  // ---- language and country: asked once on the first visit, changeable any time (language button, or "Change" in the cart) ----
+  // ---- delivery country ----
   const COUNTRY_KEY = "laniko-country";
   const SHIP_TO = ["LU", "BE", "FR", "DE", "NL"];       // keep in step with SHIPPING_COUNTRIES in functions/api/checkout.js
   const COUNTRIES = SHIP_TO;                              // the countries offered in the shop: only where we deliver
@@ -666,178 +666,50 @@
   const countryName = (c) => {
     try { return new Intl.DisplayNames([I.lang], { type: "region" }).of(c) || c; } catch { return c; }
   };
-  function guessCountry() {                              // from the phone's region setting, e.g. de-LU
-    for (const l of navigator.languages || [navigator.language]) {
-      const m = /[-_]([A-Za-z]{2})$/.exec(l || "");
-      if (m && COUNTRIES.includes(m[1].toUpperCase())) return m[1].toUpperCase();
-    }
-    return "LU";
-  }
+  // the delivery country is chosen in the cart, where it matters; checkout also works without it (Stripe then asks)
   function renderCountryLine() {
-    const el = $("cart-country");
-    if (!country) { el.hidden = true; return; }
-    el.hidden = false;
-    el.innerHTML = `${esc(t("ctryLine"))}: <strong>${esc(countryName(country))}</strong> · <button type="button" class="linklike" data-ctry-change>${esc(t("ctryChange"))}</button>`;
+    $("cart-country").innerHTML = `<label for="ctry-sel">${esc(t("ctryLine"))}</label><select id="ctry-sel"><option value=""${country ? "" : " selected"} disabled>${esc(t("ctryPh"))}</option>${COUNTRIES.map((c) => `<option value="${c}"${c === country ? " selected" : ""}>${esc(countryName(c))}</option>`).join("")}</select>`;
   }
-  function setCountry(c) {
-    country = c;
-    try { localStorage.setItem(COUNTRY_KEY, c); } catch {}
-    renderCountryLine();
-  }
-  $("cart-country").addEventListener("click", (e) => { if (e.target.closest("[data-ctry-change]")) showGate(false); });
+  $("cart-country").addEventListener("change", (e) => {
+    country = e.target.value;
+    try { localStorage.setItem(COUNTRY_KEY, country); } catch {}
+  });
 
-  // mode: true = very first visit (language, then country) · "country" = only the country · false = both, with a close button
-  let gate = null, welcomeEl = null, introEl = null, introAfterGate = false;
-  function showGate(mode, promoAfter) {
+  // ---- language window: opened from the header (the first visit simply follows the browser's language) ----
+  let gate = null, gateFrom = null;
+  function showGate() {
     if (gate) return;
-    const first = mode === true;
-    let step = first ? "lang" : mode === "country" ? "country" : "both";
+    gateFrom = document.activeElement;
     gate = document.createElement("div");
     gate.className = "lang-gate";
-    gate.setAttribute("role", "dialog");
-    gate.setAttribute("aria-modal", "true");
+    gate.setAttribute("role", "dialog"); gate.setAttribute("aria-modal", "true"); gate.setAttribute("aria-labelledby", "gate-title");
+    gate.innerHTML = `<button class="x gate-x" aria-label="${esc(t("closeLang"))}">${ICON_X}</button><h2 id="gate-title">${esc(t("chooseLang"))}</h2>
+      <div class="gate-list">${I.LANGS.map((l) => `<button class="gate-btn" data-lang="${l.code}" lang="${l.code}" dir="${l.dir}"${l.code === I.lang ? ' aria-current="true"' : ""}>${esc(l.name)}</button>`).join("")}</div>`;
     document.body.appendChild(gate);
-    document.body.style.overflow = "hidden";
-    let timer = 0;
-    const logo = '<img class="gate-logo" src="/logo.svg" alt="Laniko" width="30" height="74">';
-    const closeBtn = () => `<button class="gate-x" aria-label="${esc(t("closeLang"))}">✕</button>`;
-    const langList = () => `<div class="gate-list">${I.LANGS.map((l, i) => `<button class="gate-btn${step === "both" && l.code === I.lang ? " on" : ""}" data-lang="${l.code}" lang="${l.code}" dir="${l.dir}" style="--i:${i}">${esc(l.name)}</button>`).join("")}</div>`;
-    // the country bar: tap it and the five countries appear (no typing, so no keyboard pops up)
-    const ctryBlock = () => `<div class="ctry-combo">
-      <button type="button" class="ctry-input" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="ctry-lb" aria-label="${esc(t("ctryTitle"))}"><span class="${country ? "" : "ph"}">${esc(country ? countryName(country) : t("ctryPh"))}</span></button>
-      <ul id="ctry-lb" class="ctry-lb" role="listbox" hidden></ul>
-    </div>`;
-    let closeList = () => {};
-    const wireCombo = () => {
-      const bar = gate.querySelector(".ctry-input"), ul = gate.querySelector(".ctry-lb");
-      if (!bar) return;
-      let act = COUNTRIES.indexOf(country), open = false;          // act = the row marked with the keyboard (-1: none)
-      const paint = () => {
-        ul.innerHTML = COUNTRIES.map((c, k) => `<li role="option" id="co-${c}" data-country="${c}" class="${k === act ? "hl" : ""}${c === country ? " on" : ""}" aria-selected="${c === country}">${esc(countryName(c))}</li>`).join("");
-        if (act >= 0) bar.setAttribute("aria-activedescendant", "co-" + COUNTRIES[act]); else bar.removeAttribute("aria-activedescendant");
-      };
-      const setOpen = (o) => { open = o; ul.hidden = !o; bar.setAttribute("aria-expanded", String(o)); if (o) paint(); };
-      closeList = () => setOpen(false);
-      const choose = (c) => {
-        setCountry(c);
-        const sp = bar.firstElementChild; sp.textContent = countryName(c); sp.classList.remove("ph");
-        setOpen(false);
-        if (step !== "both") finish();
-      };
-      bar.addEventListener("click", () => setOpen(!open));
-      bar.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault();
-          if (!open) setOpen(true);
-          else { act = act < 0 ? (e.key === "ArrowDown" ? 0 : COUNTRIES.length - 1) : (act + (e.key === "ArrowDown" ? 1 : -1) + COUNTRIES.length) % COUNTRIES.length; paint(); }
-        } else if ((e.key === "Enter" || e.key === " ") && open && act >= 0) { e.preventDefault(); choose(COUNTRIES[act]); }
-        else if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); }
-      });
-      bar.addEventListener("keyup", (e) => { if (e.key === " ") e.preventDefault(); });
-      ul.addEventListener("click", (e) => { const li = e.target.closest("li[data-country]"); if (li) choose(li.dataset.country); });
-      if (step === "country") setOpen(true);                    // asked for the country: the five choices are shown right away
-    };
-    const render = () => {
-      clearInterval(timer);
-      if (step === "lang") gate.innerHTML = `${logo}<h1 class="gate-title" aria-label="Choose your language"><span class="gate-cycle" lang="en">Choose your language</span></h1>${langList()}`;
-      else if (step === "country") gate.innerHTML = `${closeBtn()}${logo}<h1 class="gate-title">${esc(t("ctryTitle"))}</h1>${ctryBlock()}`;
-      else gate.innerHTML = `${closeBtn()}${logo}<h1 class="gate-title">${esc(t("chooseLang"))}</h1><p class="gate-sub">${esc(t("chooseSub"))}</p>${langList()}<h2 class="gate-title gate-title2">${esc(t("ctryTitle"))}</h2>${ctryBlock()}`;
-      const cyc = gate.querySelector(".gate-cycle");
-      if (cyc) {
-        // the title says "choose your language" in every language, one after the other
-        let n = 0;
-        timer = setInterval(() => {
-          if (!gate || !cyc.isConnected) { clearInterval(timer); return; }
-          cyc.classList.add("swap");
-          setTimeout(() => {
-            n = (n + 1) % I.LANGS.length;
-            const l = I.LANGS[n];
-            cyc.textContent = I.phrase(l.code, "chooseLang"); cyc.lang = l.code; cyc.dir = l.dir;
-            cyc.classList.remove("swap");
-          }, 380);
-        }, 1900);
-      }
-      wireCombo();
-      const target = gate.querySelector(".gate-btn.on") || (step === "country" ? null : gate.querySelector(".gate-btn"));
-      if (target) target.focus({ preventScroll: true });
-    };
-    const finish = () => {
-      clearInterval(timer);
-      closeGate();
-    };
+    updateLock();
     gate.addEventListener("click", (e) => {
-      if (e.target.closest(".ctry-combo")) return;               // the country bar handles its own clicks
-      closeList();
       const b = e.target.closest("button");
       if (!b) return;
-      if (b.dataset.lang) {
-        I.setLang(b.dataset.lang);
-        if (step === "lang") { if (country) finish(); else { step = "country"; render(); } }
-        else { closeGate(); goHome(); }                          // picked from the header: the window closes and the homepage appears in the new language
-      } else { clearInterval(timer); closeGate(); }
+      if (b.dataset.lang) I.setLang(b.dataset.lang);
+      closeGate();
     });
-    render();
+    gate.addEventListener("keydown", (e) => {                    // keep the keyboard inside the window
+      if (e.key !== "Tab") return;
+      const f = [...gate.querySelectorAll("button")], at = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(at + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    });
+    gate.querySelector("[aria-current]").focus({ preventScroll: true });
   }
   function closeGate() {
     if (!gate) return;
-    const g = gate; gate = null;
-    g.classList.add("out");
-    setTimeout(() => g.remove(), 450);
+    gate.remove(); gate = null;
     updateLock();
-    if (introAfterGate) { introAfterGate = false; setTimeout(playIntro, 380); }       // first visit: the language and country window comes first, then the introduction in that language
+    if (gateFrom && gateFrom.isConnected) gateFrom.focus({ preventScroll: true });
   }
 
-  // ---- the brand introduction: plays after the doors open (and after the language window on a first visit), before the homepage ----
-  function playIntro() {
-    if (introEl) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const el = document.createElement("div");
-    el.className = "intro"; el.id = "intro"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Laniko");
-    const order = ["noir-prestige", "reve-paradoxe", "rouge-absolu", "bleu-eternel", "blanc-royal"];       // each scene is washed in the colour of a different perfume
-    const pics = order.map((id) => (products || []).find((p) => p.id === id)).filter(Boolean);
-    const wash = (pics.length ? pics : (products || []).slice(0, 5));
-    el.innerHTML = `<div class="in-washes">${wash.map((p, k) => `<i class="in-wash" data-w="${k}" style="background-image:url('${esc(p.image)}')"></i>`).join("")}</div><div class="in-vig"></div><div class="in-frame"></div>
-      <button class="in-skip" type="button">${esc(t("inSkip"))}</button>
-      <div class="in-stage">
-        <section class="in-s" data-i="0"><p class="in-kick">${esc(t("inKick"))}</p><h2 class="in-brand" aria-label="LANIKO">${[..."LANIKO"].map((ch, k) => `<span aria-hidden="true" style="--k:${k}">${ch}</span>`).join("")}</h2><i class="in-orn" aria-hidden="true"></i></section>
-        <section class="in-s" data-i="1"><p class="in-rule"></p><h2 class="in-big">${esc(t("abTag"))}</h2></section>
-        <section class="in-s" data-i="2"><p class="in-line">${esc(t("inL1"))}</p><p class="in-line in-soft">${esc(t("inL2"))}</p></section>
-        <section class="in-s" data-i="3"><p class="in-rule"></p><p class="in-line">${esc(t("inL3"))}</p><p class="in-line in-soft">${esc(t("inL4"))}</p></section>
-        <section class="in-s in-last" data-i="4"><p class="in-big">${esc(t("abEnd1"))}</p><p class="in-big in-gold">${esc(t("abEnd2"))}</p><button class="in-go" type="button">${esc(t("inGo"))}</button></section>
-      </div>
-      <div class="in-dots" aria-hidden="true">${[0, 1, 2, 3, 4].map((k) => `<i data-i="${k}"></i>`).join("")}</div>`;
-    document.body.appendChild(el);
-    introEl = el; updateLock();
-    const S = [...el.querySelectorAll(".in-s")], D = [...el.querySelectorAll(".in-dots i")];
-    const HOLD = reduced ? [2600, 3000, 4000, 4200] : [3400, 3600, 4600, 4800];            // how long each scene stays before the next
-    let at = -1, timer = 0, done = false;
-    const show = (i) => {
-      if (done) return;
-      clearTimeout(timer);
-      if (i >= S.length) return;
-      S.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("past", k < i); });
-      D.forEach((d, k) => d.classList.toggle("on", k <= i));
-      el.querySelectorAll(".in-wash").forEach((w, k) => w.classList.toggle("on", k === Math.min(i, wash.length - 1)));
-      at = i;
-      el.classList.toggle("last", i === S.length - 1);
-      if (i < HOLD.length) timer = setTimeout(() => show(i + 1), HOLD[i]);
-    };
-    const finish = () => {
-      if (done) return; done = true; clearTimeout(timer);
-      document.removeEventListener("keydown", onKey);
-      el.classList.add("out");
-      setTimeout(openNewPopup, reduced ? 120 : 450);                                                      // the introduction ends on the "New" pop-up, which appears as the film fades out
-      setTimeout(() => { el.remove(); introEl = null; updateLock(); window.scrollTo(0, 0); }, reduced ? 300 : 900);
-    };
-    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); finish(); } else if (e.key === "Enter") { e.preventDefault(); if (at >= S.length - 1) finish(); else show(at + 1); } };
-    document.addEventListener("keydown", onKey);
-    el.querySelector(".in-skip").addEventListener("click", (e) => { e.stopPropagation(); finish(); });
-    el.querySelector(".in-go").addEventListener("click", (e) => { e.stopPropagation(); finish(); });
-    el.addEventListener("click", () => { if (at < S.length - 1) show(at + 1); });                // a tap moves on to the next scene
-    show(0);
-  }
-
+  const renderFoot = () => { $("foot-ship").textContent = t("pdShipVal", { price: fmt(5) }); };
   function applyLanguage() {
+    renderFoot();
     $("lang-short").textContent = I.info.short;
     applyTheme(root.dataset.theme || "light");
     updateSndBtn();
@@ -849,19 +721,18 @@
   }
   I.onChange(applyLanguage);
 
-  // ---- the new fragrance has its own gold tab, left of "Perfumes"; it opens the pop-up ----
+  // ---- the new fragrance has its own link, left of "Perfumes" ----
   function updateNewTab() {
     const tab = $("tab-new"), p = products.find((x) => x.featured);
-    if (!tab) return;
     tab.hidden = !p;
-    if (p) tab.setAttribute("aria-label", t("newTab") + " · " + p.name);
+    if (p) { tab.href = "#/perfume/" + p.id; tab.setAttribute("aria-label", t("newTab") + ": " + p.name); }
   }
 
   // ---- light / dark mode: follows the phone until the visitor chooses ----
   const root = document.documentElement;
   function applyTheme(mode) {
     root.dataset.theme = mode;
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#0f0e0c" : "#fafaf8");
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#151216" : "#f5f5f7");
     $("theme-btn").setAttribute("aria-label", t(mode === "dark" ? "toLight" : "toDark"));
   }
   $("theme-btn").addEventListener("click", () => {
@@ -874,84 +745,6 @@
       if (!localStorage.getItem("laniko-theme")) applyTheme(e.matches ? "dark" : "light");
     });
   } catch {}
-
-  // ---- welcome: every visit starts with the golden doors; a tap opens them. Tilting the phone (or moving the mouse) moves the light. ----
-  // the doors do not cut through the logo: they part along its right-hand outline, so the logo stays whole on the left door.
-  // points are (x, y) as fractions of the logo's width and height (computed from the logo's real shape plus a safety margin)
-  const DOOR_CUT = [[0.6437, -0.15], [0.6437, 0.1141], [0.9525, 0.4019], [0.972, 0.4301], [0.9984, 0.4451], [0.9984, 0.4583], [0.9889, 0.4658], [0.7994, 0.5448], [0.7851, 0.5542], [0.7989, 0.5636], [0.9968, 0.6483], [0.9984, 0.6953], [0.8717, 0.7423], [0.858, 0.7498], [0.8906, 0.7875], [0.9065, 0.8213], [0.9065, 0.8495], [0.8986, 0.8721], [0.8605, 0.9154], [0.8225, 0.9398], [0.7876, 0.9567], [0.6917, 0.9925], [0.6764, 1.0013], [0.496, 1.0671]];
-  function showWelcome(onEnter) {
-    return new Promise((resolve) => {
-      window.__lanikoReady = true;
-      const el = $("welcome");
-      if (!el || !document.documentElement.classList.contains("has-welcome")) { onEnter(false); return resolve(); }
-      welcomeEl = el;
-      updateLock();
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const label = $("wl-enter-t");
-      // the word "Enter" changes language every 2 seconds, through all 8 languages, starting with the visitor's own
-      let n = Math.max(0, I.LANGS.findIndex((l) => l.code === (I.hasChoice() ? I.lang : "en")));
-      const showWord = () => { const l = I.LANGS[n]; label.textContent = I.phrase(l.code, "welEnter"); label.lang = l.code; label.dir = l.dir; };
-      showWord();
-      const cyc = setInterval(() => {
-        label.classList.add("swap");
-        setTimeout(() => { n = (n + 1) % I.LANGS.length; showWord(); label.classList.remove("swap"); }, 380);
-      }, 2000);
-      // parallax: phone tilt (Android) or mouse / finger drag; eased so it never jumps
-      let tx = 0, ty = 0, gx = 0, gy = 0, raf = 0, base = null;
-      const step = () => {
-        raf = 0;
-        tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12;
-        el.style.setProperty("--tx", tx.toFixed(1) + "px"); el.style.setProperty("--ty", ty.toFixed(1) + "px");
-        if (Math.abs(gx - tx) > 0.1 || Math.abs(gy - ty) > 0.1) raf = requestAnimationFrame(step);
-      };
-      const aim = (x, y) => { gx = x; gy = y; if (!raf) raf = requestAnimationFrame(step); };
-      const onMove = (e) => aim(-(e.clientX / innerWidth - 0.5) * 26, -(e.clientY / innerHeight - 0.5) * 18);
-      const onTilt = (e) => {
-        if (e.gamma == null || e.beta == null) return;
-        if (base === null) base = e.beta;
-        aim(-Math.max(-30, Math.min(30, e.gamma)) / 30 * 14, -Math.max(-25, Math.min(25, e.beta - base)) / 25 * 10);
-      };
-      const D = window.DeviceOrientationEvent;
-      const tiltOn = !reduced && D && typeof D.requestPermission !== "function";   // iPhone would need a permission pop-up: it uses finger drag instead
-      if (!reduced) el.addEventListener("pointermove", onMove);
-      if (tiltOn) window.addEventListener("deviceorientation", onTilt);
-      let opened = false;
-      const open = () => {
-        if (opened) return; opened = true;
-        try { sessionStorage.setItem("laniko-welcome", "1"); } catch {}
-        clearInterval(cyc);
-        el.removeEventListener("pointermove", onMove);
-        if (tiltOn) window.removeEventListener("deviceorientation", onTilt);
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        // measure the logo where it is right now and cut the two doors along its outline
-        const lr = el.querySelector(".wl-logo").getBoundingClientRect(), Wd = el.clientWidth, Hd = el.clientHeight;
-        const mid = DOOR_CUT.slice(1).map(([u, v]) => [lr.left + u * lr.width, lr.top + v * lr.height]);
-        const line = [[lr.left + DOOR_CUT[0][0] * lr.width, 0], ...mid, [mid[mid.length - 1][0], Hd]];
-        const pts = line.map((p) => p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px").join(", ");
-        el.querySelector(".wl-l").style.clipPath = `polygon(0px 0px, ${pts}, 0px ${Hd}px)`;
-        el.querySelector(".wl-r").style.clipPath = `polygon(${pts}, ${Wd}px ${Hd}px, ${Wd}px 0px)`;
-        el.classList.add("open");
-        onEnter(true);                                         // the first-visit window appears right behind the opening doors
-        setTimeout(() => {
-          document.removeEventListener("keydown", onKey);
-          if (tiltOn) window.removeEventListener("deviceorientation", onTilt);
-          if (raf) cancelAnimationFrame(raf);
-          el.remove(); welcomeEl = null;
-          document.documentElement.classList.remove("has-welcome");
-          updateLock();
-          resolve();
-        }, reduced ? 650 : 1750);
-      };
-      el.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });   // stops the browser from painting its own tap highlight on the touched element
-      el.addEventListener("mousedown", (e) => e.preventDefault());           // no text selection or focus highlight on a tap
-      let down = null;
-      el.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
-      el.addEventListener("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 14) open(); down = null; });   // opens on the touch itself, without waiting for the click
-      el.addEventListener("click", open);
-      const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };     // keyboard users: Enter or Space
-      document.addEventListener("keydown", onKey);
-    });
-  }
 
   // ---- phone tilt moves the light on the 3D bottle (iPhone asks for permission once) ----
   let tiltHandler = null;
@@ -1071,6 +864,8 @@
     if (e.target.closest(".tabs a, .brand")) freshNav = true;
     const link = e.target.closest("a[data-route='perfumes'], a.link-btn[href='/']");
     if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); goHome(); return; }
+    const rm = e.target.closest("[data-room-open]");
+    if (rm) { showRoom(rm.dataset.roomOpen); return; }
     const nb = e.target.closest("[data-note]");
     if (nb) { const p = byId(detailId); loadFeatures().then((m) => m.openNote(featureCtx(), nb.dataset.note, p && p.notes)); return; }
     const ch = e.target.closest("[data-chapter]");
@@ -1088,7 +883,7 @@
       return;
     }
     const op = e.target.closest("[data-open]");
-    if (op) { openDetail(op.dataset.open, (op.closest(".card") && op.closest(".card").querySelector(".media img")) || (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
+    if (op) { openDetail(op.dataset.open, (op.closest(".room") && null) || (op.closest(".card") && op.closest(".card").querySelector(".media img")) || (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
     const t_ = e.target.closest("button");
     if (!t_) return;
     if (t_.dataset.view) openViewer(t_.dataset.view);
@@ -1098,12 +893,12 @@
     else if (t_.dataset.dec) change(t_.dataset.dec, -1);
     else if (t_.dataset.del) removeLine(t_.dataset.del);
   });
-  $("lang-btn").addEventListener("click", () => showGate(false));
+  $("lang-btn").addEventListener("click", showGate);
   $("pd-back").addEventListener("click", closeDetail);
   $("snd-btn").addEventListener("click", toggleSound);
   $("pd-pic").addEventListener("click", () => { if (detailId) openViewer(detailId); });
   $("pd-add").addEventListener("click", () => { if (detailId) { change(detailId, 1); addedToast(); } });
-  $("cart-btn").addEventListener("click", () => { $("cart").hidden = !$("cart").hidden; });
+  $("cart-btn").addEventListener("click", () => { $("cart").hidden = !$("cart").hidden; $("toast").hidden = true; });
   $("cart-close").addEventListener("click", () => { $("cart").hidden = true; });
   $("checkout-btn").addEventListener("click", checkout);
   $("viewer-close").addEventListener("click", closeViewer);
@@ -1114,7 +909,8 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (gate && I.hasChoice()) closeGate();
+    if (gate) closeGate();
+    else if (!$("cart").hidden) $("cart").hidden = true;
     else if (!$("viewer").hidden) closeViewer();
     else if (detailId) closeDetail();
   });
@@ -1132,19 +928,15 @@
     if (p && p.model) fetch(p.model).catch(() => {});
   }, { passive: true });
 
-  let resolveProducts;
-  const productsReady = new Promise((r) => { resolveProducts = r; });
-
   async function init() {
     const params = new URLSearchParams(location.search);
     if (params.get("canceled")) { $("status").dataset.canceled = "1"; showStatus(t("canceled"), true); }
-    I.applyStatic();
+    I.applyStatic(); renderFoot();
     $("lang-short").textContent = I.info.short;
     updateWishUI();
     $("page-title").textContent = t(ROUTES[currentRoute()].title);
     $("page-sub").textContent = t(ROUTES[currentRoute()].sub);
 
-    // first visit: the customer chooses the language before anything else; the advertisement follows
     applyTheme(root.dataset.theme || "light");
     const gl = location.hash.match(/^#\/gift\/([\w-]+)/);
     if (gl && !I.hasChoice()) {                       // a gift link: straight to the surprise, in the sender's language
@@ -1153,16 +945,6 @@
         if (g && g.l) I.setLang(g.l);
       } catch {}
     }
-    // every visit starts with the welcome doors; language and country are asked only while they are not known yet
-    const askChoices = (afterDoors) => {
-      if (gl) return;
-      const intro = afterDoors && (!location.hash || location.hash === "#/" || location.hash === "#/perfumes");   // the introduction follows the opening doors only; deep links (a shared list, a gift, a perfume) go straight to their page
-      if (!I.hasChoice()) { if (intro) introAfterGate = true; showGate(true, true); }
-      else if (!country) { if (intro) introAfterGate = true; showGate("country", true); }
-      else if (intro) playIntro();
-    };
-    const welcomed = showWelcome(askChoices);
-
     try {
       const res = await fetch("/products.json", { cache: "no-cache" });
       const all = await res.json();
@@ -1185,8 +967,6 @@
     }
     renderCart();
     renderCountryLine();
-    resolveProducts();
-
   }
   init();
 })();

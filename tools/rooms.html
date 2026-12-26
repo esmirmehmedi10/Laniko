@@ -1,0 +1,76 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// The sunlit colour rooms: the .glb bottles in a plaster room with one window of sun. Called by render_rooms.js.
+// Soft sun, contact shadows and colour bounce come from adding up many renders with slightly moved lights.
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+const loader = new GLTFLoader();
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+window.renderRoom = async ({ models, wall, floor, sun, w, h, samples = 48, sky = 1.1, sunPower = 5, zoom = 1, cx = 0 }) => {
+  const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+  R.setSize(w, h); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+  const S = new THREE.Scene(), W = new THREE.Color(wall), F = new THREE.Color(floor);
+  const plaster = (c) => {                                   // a hand-trowelled surface: faint uneven tone
+    const n = 512, cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d");
+    g.fillStyle = "#f4f4f4"; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 900; i++) { const v = 225 + rnd() * 30 | 0; g.strokeStyle = `rgba(${v},${v},${v},.16)`; g.lineWidth = 4 + rnd() * 26; g.beginPath(); const x = rnd() * n, y = rnd() * n, a = rnd() * 6.3; g.arc(x, y, 20 + rnd() * 90, a, a + 1.2); g.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ color: c, map: t, roughness: 1, metalness: 0, envMapIntensity: 0 });
+  };
+  const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.receiveShadow = true; m.castShadow = true; S.add(m); return m; };
+  const mw = plaster(W), mf = plaster(F);
+  add(new THREE.BoxGeometry(60, 30, .4), mw, 0, 14, -2.6);                      // back wall
+  add(new THREE.BoxGeometry(60, .4, 30), mf, 0, -.2, 6);                        // floor
+  add(new THREE.BoxGeometry(60, .26, 1.5), mf, 0, .13, -1.7);                   // a low step along the wall
+  // window: four blockers around one opening, high on the left behind the camera
+  const dir = new THREE.Vector3(-3.1, 3.5, 5.2).normalize(), up = new THREE.Vector3(0, 1, 0);
+  const win = new THREE.Group(); win.position.copy(dir).multiplyScalar(11).add(new THREE.Vector3(.35, 1.35, -.8)); win.lookAt(.35, 1.35, -.8);
+  const bm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), ww = 2.6, wh = 2.7;
+  for (const [x, y, a, b] of [[-15 - ww, 0, 30, 60], [15 + ww, 0, 30, 60], [0, 15 + wh, 60, 30], [0, -15 - wh, 60, 30]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(a, b), bm); m.position.set(x, y, 0); m.castShadow = true; m.userData.blk = 1; win.add(m); }
+  S.add(win);
+  // reflections for the brass cap: the room's own colour with bright and dark strips
+  const E = new THREE.Scene(); E.background = W.clone().multiplyScalar(.55);
+  const strip = (c, x, y, z, a, b) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(a, b), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); E.add(m); };
+  strip(new THREE.Color(9, 8.4, 7.4), -5, 3, 5, 3, 7); strip(new THREE.Color(3, 2.8, 2.5), 6, 2, 3, 1.6, 8); strip(new THREE.Color(.03, .02, .02), 1.5, 1, 7, 2.4, 8); strip(new THREE.Color(1.6, 1.5, 1.4), 0, 8, 0, 8, 8);
+  S.environment = new THREE.PMREMGenerator(R).fromScene(E, .02).texture;
+  for (const m of models) {
+    const g = (await loader.loadAsync(m.url)).scene, box = new THREE.Box3().setFromObject(g), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const k = 2 / sz.y, o = new THREE.Group(); g.position.set(-c.x, -box.min.y, -c.z); o.add(g); o.scale.setScalar(k); o.position.set(m.x || 0, m.y || 0, m.z || 0); o.rotation.y = m.ry || 0;
+    g.traverse((n) => { if (!n.isMesh) return; n.castShadow = n.receiveShadow = true; n.material = n.material.clone(); const M = n.material; const gold = M.metalness > .5 && !M.map;
+      M.envMapIntensity = gold ? 1.15 : 0;
+      if (!gold) n.material = new THREE.MeshLambertMaterial({ map: M.map, emissiveMap: M.emissiveMap, emissive: M.emissive, emissiveIntensity: .04, color: M.map ? new THREE.Color(1, 1, 1).multiplyScalar(m.label || .8) : M.color.multiplyScalar(.72) });
+      if (M.map) M.map.anisotropy = 16; });
+    S.add(o);
+  }
+  const mkL = (bias) => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: .5, far: 40 }); l.shadow.bias = bias; l.shadow.normalBias = .012; S.add(l, l.target); return l; };
+  const L = mkL(-.0004), D = mkL(-.0008);
+  L.shadow.camera.far = 40; L.color.set(sun);
+  S.add(new THREE.AmbientLight(W.clone().lerp(new THREE.Color(1, 1, 1), .3), .55));       // light thrown back by the walls
+  const cam = new THREE.PerspectiveCamera(17 / zoom, w / h, .1, 100);
+  const opt = { type: THREE.FloatType, colorSpace: THREE.NoColorSpace };
+  const one = new THREE.WebGLRenderTarget(w, h, { ...opt, type: THREE.HalfFloatType }), sum = new THREE.WebGLRenderTarget(w, h, opt);
+  const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), Q = new THREE.Scene();
+  const qm = (fs, u, bl) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: "varying vec2 u;uniform sampler2D t;uniform float n;" + fs, blending: bl, depthTest: false, depthWrite: false, transparent: true });
+  const addM = qm("void main(){gl_FragColor=vec4(min(texture2D(t,u).rgb,vec3(12.))/n,1.);}", { t: { value: one.texture }, n: { value: samples } }, THREE.CustomBlending);
+  addM.blendSrc = addM.blendDst = THREE.OneFactor;
+  const outM = qm(`float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    vec3 tm(vec3 c){vec3 s=max(c-.72,0.);return min(c,vec3(.72))+.28*(1.-exp(-s/.28));}
+    void main(){vec3 c=tm(texture2D(t,u).rgb);c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c));c+=(h(gl_FragCoord.xy)-.5)*.014;gl_FragColor=vec4(c,1.);}`, { t: { value: sum.texture }, n: { value: 1 } }, THREE.NoBlending);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), addM); quad.frustumCulled = false; Q.add(quad);
+  R.autoClear = false; R.setRenderTarget(sum); R.setClearColor(0, 1); R.clear();
+  const tgt = new THREE.Vector3(.35, 1.35, -.8);
+  for (let i = 0; i < samples; i++) {
+    const j = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(.032);
+    L.position.copy(tgt).addScaledVector(dir.clone().add(j).normalize(), 22); L.target.position.copy(tgt); L.intensity = sunPower;
+    const a = rnd() * 6.283, y = .25 + rnd() * .75, r = Math.sqrt(1 - y * y), dv = new THREE.Vector3(Math.cos(a) * r, y, Math.abs(Math.sin(a) * r) + .15).normalize();
+    D.position.copy(dv).multiplyScalar(9.5); D.intensity = sky; D.color.copy(W).lerp(new THREE.Color(1, 1, 1), .72);
+    cam.position.set(cx, 1.62, 13); cam.lookAt(cx, 1.28, 0); cam.setViewOffset(w, h, rnd() - .5, rnd() - .5, w, h);
+    win.visible = true; R.setRenderTarget(one); R.setClearColor(0, 1); R.clear(); R.render(S, cam);
+    R.setRenderTarget(sum); quad.material = addM; R.render(Q, ortho);
+  }
+  R.setRenderTarget(null); quad.material = outM; R.clear(); R.render(Q, ortho);
+  const url = R.domElement.toDataURL("image/png"); R.dispose(); R.forceContextLoss(); return url;
+};
+window.ready = 1;
+</script>

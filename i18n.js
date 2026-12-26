@@ -340,7 +340,7 @@
     for (const p of prefs) { const c = String(p).toLowerCase().slice(0, 2); if (byCode(c)) return c; }
     return "en";
   };
-  cur = hasChoice() ? stored() : "en";
+  cur = hasChoice() ? stored() : guess();                       // first visit: the browser's language
 
   const t = (key, vars) => {
     let s = (S[cur] && S[cur][key]);
@@ -370,23 +370,10 @@
     return text.split(/\s+/).filter(Boolean);
   };
 
-  // Arabic and Chinese get a fitting display font, loaded only when needed
-  const FONT_LINKS = {
-    ar: "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap",
-    zh: "https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap",
-  };
-  const loadFont = (code) => {
-    const href = FONT_LINKS[code];
-    if (!href || document.querySelector(`link[data-lfont="${code}"]`)) return;
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.dataset.lfont = code;
-    document.head.appendChild(l);
-  };
-
   const applyStatic = () => {
     const l = byCode(cur);
     document.documentElement.lang = l.code;
     document.documentElement.dir = l.dir;
-    loadFont(l.code);
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
