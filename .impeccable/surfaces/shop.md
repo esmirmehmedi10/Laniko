@@ -6,7 +6,7 @@ Files: index.html, app.js, features.js, extras.js, chapter.js, style.css, succes
 ## Direction contract
 
 THESIS: The name is the picture.
-OWN-WORLD: A lilac magazine cover with five huge names and one leaning bottle.
+OWN-WORLD: A magazine cover in the colour of the chosen perfume, with five huge names and one leaning bottle.
 STORY: Read the names, point at one, see its bottle, add it to the cart; if unsure, take the Discovery Set or answer three questions.
 FIRST VIEWPORT: The names, one in its own ink, with bottle, price and add to cart beside it.
 FORM: seed: none (unavailable). Chosen by the owner from four drawn directions; code-led build.

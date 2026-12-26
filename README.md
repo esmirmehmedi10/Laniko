@@ -68,7 +68,7 @@ Test with card `4242 4242 4242 4242`, any future date and any CVC.
   2. `python3 tools/render_photos.py 0 1 2 3 4` (the product photos `images/<id>.jpg`),
   3. `python3 tools/render_sequence.py 0 1 2 3 4` (about 10 minutes per perfume),
   4. `images/discovery-set.jpg` is a composite of the five bottles; only the small text line was repainted in it.
-- **The big names:** the home page lists the perfume names in huge letters; `wall` in `products.json` is each perfume's dark ink
+- **The big names:** the home page lists the perfume names in huge letters; `tint` in `products.json` is the light colour the home page takes for each perfume, `wall` its dark ink
   and `ink` the light text colour used on it. The perfume marked as "New" is chosen when the page opens.
   The cut-out bottles in `images/bottles/` are made from the product photos with `python3 tools/cut_bottles.py` (needs Pillow);
   run it again after changing a photo.

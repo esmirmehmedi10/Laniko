@@ -169,7 +169,7 @@ export function openMood(ctx) {
       <button class="qz-x" data-md="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("qzMatch"))}</p>
       <div class="qz-res">
-        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}">
+        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}" style="background:${esc(best.tint || "")}">
         <h2>${esc(best.name)}</h2>
         ${why ? `<p class="md-why">${esc(why)}</p>` : `<p class="md-why">${esc(I.desc(best.id) || best.description)}</p>`}
         <p class="qz-price">${fmt(best.price)}</p>
@@ -207,7 +207,7 @@ export async function makeScentCard(ctx, p) {
   try { await Promise.race([Promise.all([document.fonts.load('400 100px "Six Caps"', p.name), document.fonts.load('500 100px "Karla"', p.name), document.fonts.load('500 100px "Alexandria"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
   const [img, logo] = await Promise.all([loadImg(p.bottle || p.image), loadImg("/logo.svg").catch(() => null)]);
   const M = 72, x = ar ? W - M : M;
-  c.fillStyle = "#cfc3ea"; c.fillRect(0, 0, W, H);
+  c.fillStyle = p.tint || "#cfc3ea"; c.fillRect(0, 0, W, H);
   c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = ar ? "right" : "left";
   // the name, as wide as the card (Six Caps has small capitals for lower case)
   const name = p.name.toUpperCase();

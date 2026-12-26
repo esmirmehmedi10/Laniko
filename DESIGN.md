@@ -1,13 +1,17 @@
 ---
 name: Laniko
-description: Five perfume names, as large as the page allows, on lilac.
+description: Five perfume names, as large as the page allows, on the colour of the chosen one.
 colors:
   lilac: "#cfc3ea"
   oxblood: "#3b0718"
   lilac-pale: "#ebe4f9"
   lilac-ink: "#e4dcf6"
   lilac-tile: "#b5a4de"
-  violet: "#7a5eb4"
+  tint-blanc: "#eed5a8"
+  tint-reve: "#a9d9b8"
+  tint-noir: "#cdc4bb"
+  tint-rouge: "#f3aeb0"
+  tint-bleu: "#a9c6f7"
   muted: "#5f3f66"
   night: "#1c0d22"
   tomato: "#ff6a45"
@@ -42,13 +46,14 @@ components:
 
 ## Overview
 
-A fashion-magazine cover that sells perfume. The home page is a list of the five names in enormous condensed capitals. One is chosen and takes its own dark ink; its bottle leans beside the list with the price and the button. Everything stands on lilac.
+A fashion-magazine cover that sells perfume. The home page is a list of the five names in enormous condensed capitals. One is chosen and takes its own dark ink; its bottle leans beside the list with the price and the button. The page takes the colour of the chosen perfume.
 
 ## Colors
 
-- Lilac is the ground everywhere, oxblood is the text. Dark mode turns this around on a deep aubergine.
-- Each perfume owns one dark ink (`wall` in `products.json`). On lilac it colours the chosen name; on the perfume's own page and story it becomes the ground, with pale lilac text.
-- Names that are not chosen are violet. Tomato is only for warnings and one quiz answer.
+- Each perfume owns a light colour (`tint`) and a dark ink (`wall`), both in `products.json`. Sand, green, stone, rose and blue follow the labels.
+- The whole home page, from menu to footer, takes the colours of the chosen perfume: tint as ground and ink as text by day, the dark ink as ground by night. `paintGround()` in `app.js` works out the shades in between.
+- On the perfume's own page and story the dark ink is the ground, with pale text. Pictures of a bottle always stand on its tint.
+- Pages that belong to no single perfume stay lilac with oxblood text. Tomato is only for warnings and one quiz answer.
 - Body text keeps a contrast of at least 4.5:1, large text 3:1.
 
 ## Typography
@@ -71,12 +76,13 @@ Square corners everywhere.
 
 - **Name:** pointing at it, tabbing to it, scrolling to it or a first tap chooses it; a click or second tap opens the perfume.
 - **Button:** a plain plate that fills with the ground colour from below on hover.
-- **Tile:** the leaning bottle on darker lilac (`images/bottles/<id>-tile.webp`).
+- **Ways to find a scent:** three compact columns split by hairlines, small bold titles in Karla; plain rows on phones.
+- **Tile:** the leaning bottle on its own tint (`images/bottles/<id>-tile.webp`).
 - **Messages:** errors stand next to the button that caused them.
 
 ## Do's and Don'ts
 
-- Do give a new perfume its own dark ink and run `tools/cut_bottles.py`.
+- Do give a new perfume its own tint and dark ink, then run `tools/cut_bottles.py`.
 - Do show the bottle whole, cap and label.
 - Don't set running text in Six Caps.
 - Don't add gradients, gold trim or rounded corners.

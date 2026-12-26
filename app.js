@@ -18,7 +18,7 @@
   let wish = loadJSON(WISH_KEY, []); // [productId, ...]
   const byId = (id) => products.find((p) => p.id === id) || sets.find((p) => p.id === id);
   const nameOf = (p) => (p.kind === "set" ? t("setName") : p.name);
-  const tileOf = (p) => p.tile || p.image;                        // the bottle on lilac (images/bottles/)
+  const tileOf = (p) => p.tile || p.image;                        // the bottle on the perfume's own light colour (images/bottles/)
   const descOf = (p) => I.desc(p.id) || p.description;
 
   function esc(s) {
@@ -136,9 +136,24 @@
       </div>
     </div>`;
   }
+  // the whole home page takes its colours from the chosen perfume: its light colour (tint) by day, its dark ink (wall) by night
+  const mix = (a, b, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+  function paintGround() {
+    const dark = root.dataset.theme === "dark", p = currentRoute() === "perfumes" ? byId(picked) : null, b = document.body.style;
+    const set = (o) => Object.keys(o).forEach((k) => (o[k] ? b.setProperty(k, o[k]) : b.removeProperty(k)));
+    let bg = dark ? "#1c0d22" : "#cfc3ea";
+    if (p && p.tint && p.wall) {
+      const ink = dark ? p.ink : mix(p.wall, "#000000", .35);
+      bg = dark ? mix(p.wall, "#000000", .42) : p.tint;
+      set({ "--bg": bg, "--fg": ink, "--floor": p.wall, "--muted": mix(ink, bg, .24), "--soft": dark ? mix(p.tint, bg, .5) : mix(p.wall, bg, .34),
+        "--line": mix(ink, bg, .62), "--card": mix(bg, "#ffffff", dark ? .09 : .55) });
+    } else set({ "--bg": "", "--fg": "", "--floor": "", "--muted": "", "--soft": "", "--line": "", "--card": "" });
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", bg);
+  }
   function pick(id) {
     if (id === picked) return;
     picked = id;
+    paintGround();
     document.querySelectorAll(".bigname").forEach((n) => n.classList.toggle("on", n.dataset.name === id));
     document.querySelectorAll(".pick").forEach((s) => { const on = s.dataset.pick === id; s.classList.toggle("on", on); s.inert = !on; });
   }
@@ -194,6 +209,16 @@
       </button>`).join("")}</div>`;
   }
 
+  // below the three ways on the Discover page: the five perfumes side by side, each on its own colour
+  function shelfHTML() {
+    return `<section class="shelf"><h2>${esc(t("collectionTitle"))}</h2><div class="shelf-row">${products.map((p) => `
+      <button class="shelf-i" type="button" data-open="${esc(p.id)}">
+        <img src="${esc(tileOf(p))}" alt="" width="900" height="1200" loading="lazy">
+        <strong>${esc(p.name)}</strong>
+        <span>${(p.notes || []).slice(0, 3).map((n) => esc(I.noteName(n))).join(", ")}</span>
+      </button>`).join("")}</div></section>`;
+  }
+
   function renderPage() {
     const route = currentRoute();
     const cfg = ROUTES[route];
@@ -205,6 +230,7 @@
     if (curTab && curTab.parentElement) { const row = curTab.parentElement; row.scrollTo({ left: curTab.offsetLeft - (row.clientWidth - curTab.offsetWidth) / 2, behavior: "smooth" }); }
     updateNewTab();
     document.body.dataset.route = route;
+    paintGround();
     $("page-title").textContent = t(cfg.title);
     $("page-sub").textContent = t(cfg.sub);
     document.querySelector(".page-head").classList.toggle("sr-only", !!cfg.home);     // the names are the headline there
@@ -221,8 +247,8 @@
     import("/about.js").then((m) => m.unmountStory()).catch(() => {});
     if (!products.length) return;
     pageActions(route);
-    if (cfg.home) { $("products").innerHTML = homeHTML(); watchImages($("products")); return; }
-    if (cfg.discover) { $("products").innerHTML = discoverHTML(); return; }
+    if (cfg.home) { $("products").innerHTML = homeHTML(); paintGround(); watchImages($("products")); return; }
+    if (cfg.discover) { $("products").innerHTML = discoverHTML() + shelfHTML(); watchImages($("products")); return; }
     if (cfg.custom) { loadFeatures().then((m) => { if (currentRoute() === route) m.renderCompare(featureCtx(), $("products")); }); return; }
     const list = cfg.list();
     if (!list.length) {
@@ -746,7 +772,7 @@
   const root = document.documentElement;
   function applyTheme(mode) {
     root.dataset.theme = mode;
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#1c0d22" : "#cfc3ea");
+    paintGround();
     $("theme-btn").setAttribute("aria-label", t(mode === "dark" ? "toLight" : "toDark"));
   }
   $("theme-btn").addEventListener("click", () => {
