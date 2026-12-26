@@ -1,85 +1,82 @@
 ---
 name: Laniko
-description: Five sunlit colour rooms, one for each perfume.
+description: Five perfume names, as large as the page allows, on lilac.
 colors:
-  chalk: "#f5f5f7"
-  aubergine-black: "#171318"
-  muted: "#5d5660"
-  line: "#d9d6dc"
-  night: "#151216"
-  plaster: "#e2a98c"
-  emerald: "#0b7a4b"
-  tobacco: "#4a2a18"
-  crimson: "#c4122c"
-  cobalt: "#1f46c4"
-  saffron: "#eba21d"
+  lilac: "#cfc3ea"
+  oxblood: "#3b0718"
+  lilac-pale: "#ebe4f9"
+  lilac-ink: "#e4dcf6"
+  lilac-tile: "#b5a4de"
+  violet: "#7a5eb4"
+  muted: "#5f3f66"
+  night: "#1c0d22"
+  tomato: "#ff6a45"
+  ink-blanc: "#6b3f0e"
+  ink-reve: "#07452c"
+  ink-noir: "#1c120e"
+  ink-rouge: "#6d0a1c"
+  ink-bleu: "#10246b"
 typography:
   display:
-    fontFamily: Jost, Alexandria, sans-serif
-    fontSize: 6rem
-    fontWeight: 500
-    lineHeight: 0.92
-    letterSpacing: -0.03em
+    fontFamily: Six Caps, Alexandria, sans-serif
+    fontSize: 330px
+    fontWeight: 400
+    lineHeight: 1.24
   headline:
-    fontFamily: Jost, Alexandria, sans-serif
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: -0.015em
+    fontFamily: Six Caps, Alexandria, sans-serif
+    fontWeight: 400
+    lineHeight: 1.16
   body:
-    fontFamily: Jost, Alexandria, sans-serif
+    fontFamily: Karla, Alexandria, sans-serif
     fontSize: 1.0625rem
     fontWeight: 400
-    lineHeight: 1.55
-rounded:
-  plate: 2px
+    lineHeight: 1.5
 components:
   button-primary:
-    backgroundColor: "{colors.aubergine-black}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.plate}"
-    padding: 12px 26px
+    backgroundColor: "{colors.oxblood}"
+    textColor: "{colors.lilac}"
+    padding: 12px 28px
 ---
 
 # Laniko
 
 ## Overview
 
-Every perfume lives in a plaster room painted in its own colour, with one hard window of sun crossing the wall. The home page is those five rooms side by side: one stands open, the others wait as narrow doors. Colour is carried by whole walls, never by small accents. Everything around the rooms is a quiet cool chalk (or near-black in dark mode).
+A fashion-magazine cover that sells perfume. The home page is a list of the five names in enormous condensed capitals. One is chosen and takes its own dark ink; its bottle leans beside the list with the price and the button. Everything stands on lilac.
 
 ## Colors
 
-- Each perfume owns three values in `products.json`: `wall`, `shade` (the wall out of the sun) and `ink` (text on the wall). Pages about a perfume use them through `--wall`, `--shade` and `--ink`.
-- Plaster is Blanc Royal, emerald Rêve Paradoxé, tobacco Noir Prestige, crimson Rouge Absolu, cobalt Bleu Éternel. Saffron belongs to the Discovery Set and to warnings.
-- A perfume's colour is used for that perfume. Emerald also confirms (language chosen, order paid).
+- Lilac is the ground everywhere, oxblood is the text. Dark mode turns this around on a deep aubergine.
+- Each perfume owns one dark ink (`wall` in `products.json`). On lilac it colours the chosen name; on the perfume's own page and story it becomes the ground, with pale lilac text.
+- Names that are not chosen are violet. Tomato is only for warnings and one quiz answer.
 - Body text keeps a contrast of at least 4.5:1, large text 3:1.
 
 ## Typography
 
-Jost for everything, because its circles and straight strokes match the logo. Alexandria for Arabic. Both are served from `/fonts`. Weights 400 and 500 only. Large names are set tight, never above 6rem. Arabic gets no letter spacing and more line height. Cormorant appears only on the bottle labels.
+Six Caps for headings and names, always in capitals and never below about 4rem, because it is so narrow. Karla for everything that is read. Arabic and Chinese headings use Alexandria or the system font at 42% of the size (`--d`), since those letters are much wider; perfume names stay in Latin letters. Line height never goes below 1.1 for capitals with accents.
 
 ## Layout
 
-Full-width bands with one side margin (`--pad`). Text starts at the leading edge; there are no floating cards. On phones the rooms stack: the open room shows the bottle above its text, the others are 50px doors. Everything uses logical properties so Arabic mirrors.
+Names on the leading side, the bottle on the other. On wide screens the bottle stays in place while the list scrolls past, and the name in the middle becomes the chosen one. On phones all five names fit above the bottle.
 
 ## Elevation & Depth
 
-Depth comes from light in the pictures. Only things that really lie on top (cart, message, gift card) cast a shadow.
+Flat colour. Only the bottles, the cart, messages and the gift card cast a shadow.
 
 ## Shapes
 
-Square, like the bottle. 2px corners on plates; pictures and bands have none.
+Square corners everywhere.
 
 ## Components
 
-- **Button:** the bottle's label, a solid plate with a fine inner rule. The rule moves outward on hover and inward when pressed. Secondary buttons are an outline.
-- **Room:** picture, name, one sentence, price, add to cart, heart. The door shows the name.
-- **Tile:** upright room picture, used in the cart, comparison, wishlist, results and share card.
+- **Name:** pointing at it, tabbing to it, scrolling to it or a first tap chooses it; a click or second tap opens the perfume.
+- **Button:** a plain plate that fills with the ground colour from below on hover.
+- **Tile:** the leaning bottle on darker lilac (`images/bottles/<id>-tile.webp`).
 - **Messages:** errors stand next to the button that caused them.
 
 ## Do's and Don'ts
 
-- Do give a new perfume its own wall colour and render its room with `tools/render_rooms.js`.
-- Do keep the bottle's cap and label fully visible.
-- Don't put a screen in front of the shop.
-- Don't add gold trim, gradients on text, or small capitals above headings.
-- Don't mix two perfumes' colours in one control.
+- Do give a new perfume its own dark ink and run `tools/cut_bottles.py`.
+- Do show the bottle whole, cap and label.
+- Don't set running text in Six Caps.
+- Don't add gradients, gold trim or rounded corners.

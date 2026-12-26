@@ -18,8 +18,7 @@
   let wish = loadJSON(WISH_KEY, []); // [productId, ...]
   const byId = (id) => products.find((p) => p.id === id) || sets.find((p) => p.id === id);
   const nameOf = (p) => (p.kind === "set" ? t("setName") : p.name);
-  const tileOf = (p) => p.tile || p.image;                        // the bottle in its sunlit room (images/rooms/)
-  const wallVars = (p) => `--wall:${p.wall || "#2a2522"};--shade:${p.shade || "#171412"};--ink:${p.ink || "#fff"};--lit-ink:${p.ink || "#fff"}`;
+  const tileOf = (p) => p.tile || p.image;                        // the bottle on lilac (images/bottles/)
   const descOf = (p) => I.desc(p.id) || p.description;
 
   function esc(s) {
@@ -108,45 +107,60 @@
           <p>${esc(t("setCredit", { amount: fmt(s.credit || s.price) }))}</p>
           <div class="buy"><span class="price">${fmt(s.price)}</span><button class="btn" data-add="${esc(s.id)}">${esc(t("add"))}</button></div>
         </div>
-        <img src="${esc(s.room)}.webp?v=1" srcset="${esc(s.room)}-s.webp?v=1 1300w, ${esc(s.room)}.webp?v=1 2600w" sizes="(min-width: 860px) 62vw, 100vw" width="2600" height="1300" alt="${esc(products.map((p) => p.name).join(", "))}" loading="lazy">
+        <img src="${esc(s.bottle || s.image)}" width="1800" height="1000" alt="${esc(products.map((p) => p.name).join(", "))}" loading="lazy">
       </section>`;
   }
 
-  // the first screen: five coloured walls side by side, one of them open
-  let openRoom = "";
-  function roomsHTML() {
-    if (!byId(openRoom)) openRoom = (products.find((p) => p.featured) || products[0]).id;
-    return `<div class="rooms" role="group" aria-label="${esc(t("collectionTitle"))}">${products.map((p) => {
-      const on = p.id === openRoom, liked = wish.includes(p.id);
-      return `
-      <article class="room${on ? " on" : ""}" data-room="${esc(p.id)}" style="${wallVars(p)}">
-        <img class="room-img" src="${esc(p.room)}.webp?v=1" srcset="${esc(p.room)}-s.webp?v=1 1300w, ${esc(p.room)}.webp?v=1 2600w" sizes="(min-width: 860px) 115vw, 240vw" width="2600" height="1300" alt="" ${on ? 'fetchpriority="high"' : ""}>
-        <button class="room-tab" type="button" data-room-open="${esc(p.id)}" aria-expanded="${on}" aria-label="${esc(p.name)}, ${fmt(p.price)}"><span>${esc(p.name)}</span></button>
-        <div class="room-in"${on ? "" : " inert"}>
-          <button class="room-pic" type="button" data-open="${esc(p.id)}" tabindex="-1" aria-hidden="true"></button>
-          <div class="room-t">
-            <h2><a href="#/perfume/${esc(p.id)}">${p.name.split(" ").map((w) => `<span>${esc(w)}</span>`).join(" ")}</a></h2>
-            <p class="room-d">${esc(descOf(p))}</p>
+  // the first screen: the five names, one of them chosen; its bottle, price and button stand beside the list
+  let picked = "";
+  function namesHTML() {
+    if (!byId(picked)) picked = (products.find((p) => p.featured) || products[0]).id;
+    return `<div class="names">
+      <ol class="nm-list" aria-label="${esc(t("collectionTitle"))}">${products.map((p) => `
+        <li><a class="bigname${p.id === picked ? " on" : ""}" href="#/perfume/${esc(p.id)}" data-name="${esc(p.id)}" style="--deep:${esc(p.wall)}">${esc(p.name)}</a></li>`).join("")}
+      </ol>
+      <div class="stage">${products.map((p) => {
+        const on = p.id === picked, liked = wish.includes(p.id);
+        return `
+        <article class="pick${on ? " on" : ""}" data-pick="${esc(p.id)}"${on ? "" : " inert"}>
+          <button class="pick-pic" type="button" data-open="${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.bottle || p.image)}" width="520" height="900" alt="" ${on ? 'fetchpriority="high"' : ""}></button>
+          <div class="pick-t">
+            <p>${esc(descOf(p))}</p>
             <div class="buy">
               <span class="price">${fmt(p.price)}<small>${esc(t("pdSizeVal"))}</small></span>
               <button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button>
               <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
             </div>
           </div>
-        </div>
-      </article>`; }).join("")}</div>`;
+        </article>`; }).join("")}
+      </div>
+    </div>`;
   }
-  function showRoom(id) {
-    openRoom = id;
-    document.querySelectorAll(".room").forEach((r) => {
-      const on = r.dataset.room === id;
-      r.classList.toggle("on", on);
-      r.querySelector(".room-tab").setAttribute("aria-expanded", String(on));
-      r.querySelector(".room-in").inert = !on;
+  function pick(id) {
+    if (id === picked) return;
+    picked = id;
+    document.querySelectorAll(".bigname").forEach((n) => n.classList.toggle("on", n.dataset.name === id));
+    document.querySelectorAll(".pick").forEach((s) => { const on = s.dataset.pick === id; s.classList.toggle("on", on); s.inert = !on; });
+  }
+  // a mouse or the keyboard chooses by pointing; a finger chooses with the first tap and opens the perfume with the second
+  document.addEventListener("pointerover", (e) => { const n = e.pointerType === "mouse" && e.target.closest(".bigname"); if (n) pick(n.dataset.name); });
+  document.addEventListener("focusin", (e) => { if (e.target.matches(".bigname:focus-visible")) pick(e.target.dataset.name); });
+  document.addEventListener("click", (e) => { const n = e.target.closest(".bigname"); if (n && n.dataset.name !== picked) { e.preventDefault(); pick(n.dataset.name); } });
+  // on a wide screen the list is taller than the window: while scrolling, the name in the middle is the chosen one
+  const wide = window.matchMedia("(min-width: 860px)");
+  let nameTick = 0;
+  window.addEventListener("scroll", () => {
+    if (nameTick || !wide.matches || document.body.style.overflow === "hidden") return;
+    nameTick = requestAnimationFrame(() => {
+      nameTick = 0;
+      const names = [...document.querySelectorAll(".bigname")], mid = window.innerHeight * .5;
+      if (!names.length || names[names.length - 1].getBoundingClientRect().bottom < 0) return;
+      const off = (n) => { const b = n.getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - mid); };
+      pick(names.reduce((x, y) => (off(y) < off(x) ? y : x)).dataset.name);
     });
-  }
+  }, { passive: true });
   function homeHTML() {
-    return `${roomsHTML()}${sets.map(setBandHTML).join("")}
+    return `${namesHTML()}${sets.map(setBandHTML).join("")}
       <section class="ways"><h2>${esc(t("disTitle"))}</h2><p class="lead">${esc(t("disSub"))}</p>${discoverHTML()}</section>
       <section class="manifesto"><svg class="mark" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg>
         <div><h2>${esc(t("abTag"))}</h2><p>${esc(t("inL2"))}</p><p>${esc(t("inL3"))}</p><a class="btn" href="#/about">${esc(t("abTab"))}</a></div></section>`;
@@ -193,7 +207,7 @@
     document.body.dataset.route = route;
     $("page-title").textContent = t(cfg.title);
     $("page-sub").textContent = t(cfg.sub);
-    document.querySelector(".page-head").classList.toggle("sr-only", !!cfg.home);     // the rooms are the headline there
+    document.querySelector(".page-head").classList.toggle("sr-only", !!cfg.home);     // the names are the headline there
     $("products").className = cfg.home ? "home" : "grid";
     // "About us" is a story, not a product list
     document.querySelector(".page-head").hidden = !!cfg.story;
@@ -431,7 +445,7 @@
     const th = p.theme || {};
     d.style.setProperty("--v-dark", th.bgDark || "#0d0c0a");
     d.style.setProperty("--v-glow", th.glow || "#8a6a2f");
-    d.style.setProperty("--wall", p.wall || "#2a2522"); d.style.setProperty("--ink", p.ink || "#fff"); d.style.setProperty("--shade", p.shade || "#171412");
+    d.style.setProperty("--wall", p.wall || "#3b0718"); d.style.setProperty("--ink", p.ink || "#e4dcf6");
     d.hidden = false;
     document.body.style.overflow = "hidden";
     $("pd-scroll").scrollTop = 0;
@@ -732,7 +746,7 @@
   const root = document.documentElement;
   function applyTheme(mode) {
     root.dataset.theme = mode;
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#151216" : "#f5f5f7");
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#1c0d22" : "#cfc3ea");
     $("theme-btn").setAttribute("aria-label", t(mode === "dark" ? "toLight" : "toDark"));
   }
   $("theme-btn").addEventListener("click", () => {
@@ -864,8 +878,6 @@
     if (e.target.closest(".tabs a, .brand")) freshNav = true;
     const link = e.target.closest("a[data-route='perfumes'], a.link-btn[href='/']");
     if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); goHome(); return; }
-    const rm = e.target.closest("[data-room-open]");
-    if (rm) { showRoom(rm.dataset.roomOpen); return; }
     const nb = e.target.closest("[data-note]");
     if (nb) { const p = byId(detailId); loadFeatures().then((m) => m.openNote(featureCtx(), nb.dataset.note, p && p.notes)); return; }
     const ch = e.target.closest("[data-chapter]");
@@ -883,7 +895,7 @@
       return;
     }
     const op = e.target.closest("[data-open]");
-    if (op) { openDetail(op.dataset.open, (op.closest(".room") && null) || (op.closest(".card") && op.closest(".card").querySelector(".media img")) || (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
+    if (op) { openDetail(op.dataset.open, op.closest(".pick") ? null : (op.closest(".card") && op.closest(".card").querySelector(".media img")) || (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
     const t_ = e.target.closest("button");
     if (!t_) return;
     if (t_.dataset.view) openViewer(t_.dataset.view);

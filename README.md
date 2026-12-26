@@ -4,7 +4,7 @@ A small online shop that runs on **GitHub + Cloudflare Pages**, with payments by
 No build step and no dependencies.
 
 ```
-index.html            storefront (five colour rooms + cart drawer)
+index.html            storefront (five big names + cart drawer)
 success.html          shown after a successful payment
 style.css, app.js     styling and cart logic
 products.json         your catalog (edit this to add products)
@@ -68,11 +68,11 @@ Test with card `4242 4242 4242 4242`, any future date and any CVC.
   2. `python3 tools/render_photos.py 0 1 2 3 4` (the product photos `images/<id>.jpg`),
   3. `python3 tools/render_sequence.py 0 1 2 3 4` (about 10 minutes per perfume),
   4. `images/discovery-set.jpg` is a composite of the five bottles; only the small text line was repainted in it.
-- **The colour rooms:** every perfume in `products.json` has a `room` (wide picture), `tile` (upright picture) and three colours:
-  `wall`, `shade` and `ink` (the text colour on the wall). The pictures in `images/rooms/` are rendered from the 3D bottles with
-  `THREE_DIR=/path/to/three node tools/render_rooms.js blanc-royal` (needs playwright and three.js r160; names are at the top of the script).
-  After changing a bottle label, render these again too. The open room on the home page is the perfume featured as "New".
-- **Design rules:** see `DESIGN.md`. Fonts are in `fonts/` (Jost, and Alexandria for Arabic), so visitors load them from your own site.
+- **The big names:** the home page lists the perfume names in huge letters; `wall` in `products.json` is each perfume's dark ink
+  and `ink` the light text colour used on it. The perfume marked as "New" is chosen when the page opens.
+  The cut-out bottles in `images/bottles/` are made from the product photos with `python3 tools/cut_bottles.py` (needs Pillow);
+  run it again after changing a photo.
+- **Design rules:** see `DESIGN.md`. Fonts are in `fonts/` (Six Caps, Karla, and Alexandria for Arabic), so visitors load them from your own site.
 - **Shipping:** countries and flat rate are at the top of `functions/api/checkout.js`.
 - **Order notifications:** Stripe emails you for each payment by default (Settings → Email notifications). Orders and shipping addresses appear in the Stripe dashboard under Payments.
 

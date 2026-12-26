@@ -199,39 +199,33 @@ export function openMood(ctx) {
 // =====================================================================================================
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
-function fitFont(c, text, weight, size, family, maxW) {
-  let s = size;
-  c.font = `${weight} ${s}px ${family}`;
-  while (c.measureText(text).width > maxW && s > 40) { s -= 4; c.font = `${weight} ${s}px ${family}`; }
-  return s;
-}
-
 export async function makeScentCard(ctx, p) {
   const { I } = ctx, t = I.t, W = 1080, H = 1920, ar = I.lang === "ar";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
-  const wall = p.wall || "#2a2522", ink = p.ink || "#fff", font = '"Jost", "Alexandria", "PingFang SC", "Noto Sans SC", sans-serif';
-  try { await Promise.race([Promise.all([document.fonts.load('500 100px "Jost"', p.name), document.fonts.load('500 100px "Alexandria"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
-  const [img, logo] = await Promise.all([loadImg(p.tile || p.image), loadImg("/logo.svg").catch(() => null)]);
-  // the bottle in its room fills the top, the wall colour carries the words
-  c.fillStyle = wall; c.fillRect(0, 0, W, H);
-  c.drawImage(img, 0, 0, W, W * img.naturalHeight / img.naturalWidth);
-  const top = W * 4 / 3, x = ar ? W - 72 : 72;
-  c.fillStyle = wall; c.fillRect(0, top, W, H - top);
-  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = ar ? "right" : "left"; c.fillStyle = ink;
-  const line = (text, size, weight, y, max) => { fitFont(c, text, weight, size, font, max); c.fillText(text, x, y); };
-  c.font = `400 38px ${font}`; c.fillText(t("scardTitle"), x, top + 96);
-  line(p.name, 150, 500, top + 240, W - 144);
+  const deep = p.wall || "#3b0718", ink = "#3b0718", font = '"Karla", "Alexandria", "PingFang SC", "Noto Sans SC", sans-serif', big = '"Six Caps", sans-serif';
+  try { await Promise.race([Promise.all([document.fonts.load('400 100px "Six Caps"', p.name), document.fonts.load('500 100px "Karla"', p.name), document.fonts.load('500 100px "Alexandria"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
+  const [img, logo] = await Promise.all([loadImg(p.bottle || p.image), loadImg("/logo.svg").catch(() => null)]);
+  const M = 72, x = ar ? W - M : M;
+  c.fillStyle = "#cfc3ea"; c.fillRect(0, 0, W, H);
+  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = ar ? "right" : "left";
+  // the name, as wide as the card (Six Caps has small capitals for lower case)
+  const name = p.name.toUpperCase();
+  c.fillStyle = deep; c.font = `400 400px ${big}`;
+  const size = Math.min(470, 400 * (W - 2 * M) / c.measureText(name).width); c.font = `400 ${size}px ${big}`;
+  const base = 175 + size * .98; c.fillText(name, x, base);
+  c.fillStyle = ink; c.font = `500 42px ${font}`; c.fillText(t("scardTitle"), x, 120);
+  // the bottle, slightly tilted, with a soft shadow
+  const bh = Math.min(1130, H - base - 270), bw = bh * 520 / 900;
+  c.save(); c.translate(W * .52, base + 60 + bh / 2); c.rotate(.085); c.shadowColor = "rgba(59,7,24,.36)"; c.shadowBlur = 70; c.shadowOffsetY = 44; c.drawImage(img, -bw / 2, -bh / 2, bw, bh); c.restore();
   const notes = (p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join(", ");
-  let ns = 40; c.font = `400 ${ns}px ${font}`;
-  while (ns > 22 && c.measureText(notes).width > W - 144 - 100) { ns -= 2; c.font = `400 ${ns}px ${font}`; }
-  c.fillText(notes, x, top + 318);
-  c.font = `500 34px ${font}`; c.fillText(location.host, x, H - 72);
-  if (logo) {
-    const lh = 150, lw = Math.ceil(lh * 631 / 1595), oc = document.createElement("canvas"); oc.width = lw; oc.height = lh;
+  let ns = 38; c.font = `500 ${ns}px ${font}`;
+  while (ns > 22 && c.measureText(notes).width > W - 2 * M - 110) { ns -= 2; c.font = `500 ${ns}px ${font}`; }
+  c.fillText(notes, x, H - 128);
+  c.font = `700 34px ${font}`; c.fillText(location.host, x, H - M);
+  if (logo) { const lh = 150, lw = Math.ceil(lh * 631 / 1595), oc = document.createElement("canvas"); oc.width = lw; oc.height = lh;
     const o = oc.getContext("2d"); o.drawImage(logo, 0, 0, lw, lh); o.globalCompositeOperation = "source-in"; o.fillStyle = ink; o.fillRect(0, 0, lw, lh);
-    c.drawImage(oc, ar ? 72 : W - 72 - lw, H - 72 - lh);
-  }
+    c.drawImage(oc, ar ? M : W - M - lw, H - M - lh); }
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
 }
 
