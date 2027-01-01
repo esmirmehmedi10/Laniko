@@ -4,8 +4,8 @@ from PIL import Image, ImageDraw, ImageFilter
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = ROOT + "/images/bottles"; S = 4
 IDS = ["blanc-royal", "reve-paradoxe", "noir-prestige", "rouge-absolu", "bleu-eternel"]
-GROUND, SHADOW = (181, 164, 222), (59, 7, 24)
-TINT = {p["id"]: tuple(bytes.fromhex(p["tint"][1:])) for p in json.load(open(ROOT + "/products.json")) if "tint" in p}
+GROUND, SHADOW = (248, 246, 241), (0, 0, 0)
+TINT = {p["id"]: tuple(bytes.fromhex(p["wall"][1:])) for p in json.load(open(ROOT + "/products.json")) if "wall" in p}
 os.makedirs(OUT, exist_ok=True)
 
 def cut(i):
@@ -28,6 +28,6 @@ def fan(w, h, bh, step, ground=None):
 bottles = {i: cut(i) for i in IDS}; ORDER = ["bleu-eternel", "reve-paradoxe", "blanc-royal", "rouge-absolu", "noir-prestige"]
 for i, b in bottles.items():
     b.save(f"{OUT}/{i}.webp", quality=88, method=6)
-    t = Image.new("RGBA", (900, 1200), TINT.get(i, GROUND) + (255,)); put(t, b, 450, 610, 900, -5); t.convert("RGB").save(f"{OUT}/{i}-tile.webp", quality=84, method=6)
+    t = Image.new("RGBA", (900, 1200), TINT.get(i, GROUND) + (255,)); put(t, b, 450, 590, 940, 0); t.convert("RGB").save(f"{OUT}/{i}-tile.webp", quality=84, method=6)
 s = fan(1800, 1000, 680, 285); s.save(f"{OUT}/set.webp", quality=86, method=6)
 fan(900, 1200, 520, 135, GROUND).convert("RGB").save(f"{OUT}/set-tile.webp", quality=84, method=6)

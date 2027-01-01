@@ -18,7 +18,7 @@
   let wish = loadJSON(WISH_KEY, []); // [productId, ...]
   const byId = (id) => products.find((p) => p.id === id) || sets.find((p) => p.id === id);
   const nameOf = (p) => (p.kind === "set" ? t("setName") : p.name);
-  const tileOf = (p) => p.tile || p.image;                        // the bottle on the perfume's own light colour (images/bottles/)
+  const tileOf = (p) => p.tile || p.image;                        // the bottle on its label colour (images/bottles/)
   const descOf = (p) => I.desc(p.id) || p.description;
 
   function esc(s) {
@@ -79,20 +79,19 @@
 
   const HEART = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 
-  function cardHTML(p, route) {
+  // a perfume drawn as its own bottle label: the label colour, the double gold frame, the bottle, name, rule, price (the look: .lab in style.css)
+  const labVars = (p) => `--wall:${esc(p.wall || "#07112e")};--ink:${esc(p.ink || "#ecd9a0")};--frame:${esc(p.frame || "#d9bd78")}`;
+  const RULE = '<i class="rule" aria-hidden="true"></i>';
+  function labelHTML(p, { big = false, notes = false } = {}) {
     const liked = wish.includes(p.id);
     return `
-      <article class="card">
-        <div class="media">
-          <button class="imgbtn" data-open="${esc(p.id)}" aria-label="${esc(p.name)}">
-            <img src="${esc(tileOf(p))}" alt="${esc(p.name)}" width="900" height="1200" loading="lazy">
-          </button>
-          <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
-        </div>
-        <div class="body">
-          <h3 data-open="${esc(p.id)}">${esc(p.name)}</h3>
-          <span class="price">${fmt(p.price)}</span>
-          <button class="add" data-add="${esc(p.id)}">${esc(t("add"))}</button>
+      <article class="lab${big ? " lab-big" : ""}" style="${labVars(p)}">
+        <button class="lab-pic" type="button" data-open="${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.bottle || p.image)}" alt="" width="520" height="900" ${big ? 'fetchpriority="high"' : 'loading="lazy"'}></button>
+        <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
+        <div class="lab-t">
+          <h2><a href="#/perfume/${esc(p.id)}">${esc(p.name)}</a></h2>${RULE}
+          ${big ? `<p>${esc(descOf(p))}</p>` : notes ? `<p>${(p.notes || []).slice(0, 3).map((n) => esc(I.noteName(n))).join(", ")}</p>` : ""}
+          <div class="buy"><span class="price">${fmt(p.price)}${big ? `<small>${esc(t("pdSizeVal"))}</small>` : ""}</span><button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button></div>
         </div>
       </article>`;
   }
@@ -102,7 +101,7 @@
     return `
       <section class="setband">
         <div class="setband-t">
-          <h2>${esc(nameOf(s))}</h2>
+          <h2>${esc(nameOf(s))}</h2>${RULE}
           <p class="setband-sub">${esc(t("setSub"))}</p>
           <p>${esc(t("setCredit", { amount: fmt(s.credit || s.price) }))}</p>
           <div class="buy"><span class="price">${fmt(s.price)}</span><button class="btn" data-add="${esc(s.id)}">${esc(t("add"))}</button></div>
@@ -111,71 +110,10 @@
       </section>`;
   }
 
-  // the first screen: the five names, one of them chosen; its bottle, price and button stand beside the list
-  let picked = "";
-  function namesHTML() {
-    if (!byId(picked)) picked = (products.find((p) => p.featured) || products[0]).id;
-    return `<div class="names">
-      <ol class="nm-list" aria-label="${esc(t("collectionTitle"))}">${products.map((p) => `
-        <li><a class="bigname${p.id === picked ? " on" : ""}" href="#/perfume/${esc(p.id)}" data-name="${esc(p.id)}" style="--deep:${esc(p.wall)}">${esc(p.name)}</a></li>`).join("")}
-      </ol>
-      <div class="stage">${products.map((p) => {
-        const on = p.id === picked, liked = wish.includes(p.id);
-        return `
-        <article class="pick${on ? " on" : ""}" data-pick="${esc(p.id)}"${on ? "" : " inert"}>
-          <button class="pick-pic" type="button" data-open="${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.bottle || p.image)}" width="520" height="900" alt="" ${on ? 'fetchpriority="high"' : ""}></button>
-          <div class="pick-t">
-            <p>${esc(descOf(p))}</p>
-            <div class="buy">
-              <span class="price">${fmt(p.price)}<small>${esc(t("pdSizeVal"))}</small></span>
-              <button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button>
-              <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
-            </div>
-          </div>
-        </article>`; }).join("")}
-      </div>
-    </div>`;
-  }
-  // the whole home page takes its colours from the chosen perfume: its light colour (tint) by day, its dark ink (wall) by night
-  const mix = (a, b, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
-  function paintGround() {
-    const dark = root.dataset.theme === "dark", p = currentRoute() === "perfumes" ? byId(picked) : null, b = document.body.style;
-    const set = (o) => Object.keys(o).forEach((k) => (o[k] ? b.setProperty(k, o[k]) : b.removeProperty(k)));
-    let bg = dark ? "#1c0d22" : "#cfc3ea";
-    if (p && p.tint && p.wall) {
-      const ink = dark ? p.ink : mix(p.wall, "#000000", .35);
-      bg = dark ? mix(p.wall, "#000000", .42) : p.tint;
-      set({ "--bg": bg, "--fg": ink, "--floor": p.wall, "--muted": mix(ink, bg, .24), "--soft": dark ? mix(p.tint, bg, .5) : mix(p.wall, bg, .34),
-        "--line": mix(ink, bg, .62), "--card": mix(bg, "#ffffff", dark ? .09 : .55) });
-    } else set({ "--bg": "", "--fg": "", "--floor": "", "--muted": "", "--soft": "", "--line": "", "--card": "" });
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", bg);
-  }
-  function pick(id) {
-    if (id === picked) return;
-    picked = id;
-    paintGround();
-    document.querySelectorAll(".bigname").forEach((n) => n.classList.toggle("on", n.dataset.name === id));
-    document.querySelectorAll(".pick").forEach((s) => { const on = s.dataset.pick === id; s.classList.toggle("on", on); s.inert = !on; });
-  }
-  // a mouse or the keyboard chooses by pointing; a finger chooses with the first tap and opens the perfume with the second
-  document.addEventListener("pointerover", (e) => { const n = e.pointerType === "mouse" && e.target.closest(".bigname"); if (n) pick(n.dataset.name); });
-  document.addEventListener("focusin", (e) => { if (e.target.matches(".bigname:focus-visible")) pick(e.target.dataset.name); });
-  document.addEventListener("click", (e) => { const n = e.target.closest(".bigname"); if (n && n.dataset.name !== picked) { e.preventDefault(); pick(n.dataset.name); } });
-  // on a wide screen the list is taller than the window: while scrolling, the name in the middle is the chosen one
-  const wide = window.matchMedia("(min-width: 860px)");
-  let nameTick = 0;
-  window.addEventListener("scroll", () => {
-    if (nameTick || !wide.matches || document.body.style.overflow === "hidden") return;
-    nameTick = requestAnimationFrame(() => {
-      nameTick = 0;
-      const names = [...document.querySelectorAll(".bigname")], mid = window.innerHeight * .5;
-      if (!names.length || names[names.length - 1].getBoundingClientRect().bottom < 0) return;
-      const off = (n) => { const b = n.getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - mid); };
-      pick(names.reduce((x, y) => (off(y) < off(x) ? y : x)).dataset.name);
-    });
-  }, { passive: true });
+  // the first screen: the new perfume as a wide label, the others as four labels below it
   function homeHTML() {
-    return `${namesHTML()}${sets.map(setBandHTML).join("")}
+    const first = products.find((p) => p.featured) || products[0];
+    return `<div class="labs">${labelHTML(first, { big: true })}${products.filter((p) => p !== first).map((p) => labelHTML(p)).join("")}</div>${sets.map(setBandHTML).join("")}
       <section class="ways"><h2>${esc(t("disTitle"))}</h2><p class="lead">${esc(t("disSub"))}</p>${discoverHTML()}</section>
       <section class="manifesto"><svg class="mark" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg>
         <div><h2>${esc(t("abTag"))}</h2><p>${esc(t("inL2"))}</p><p>${esc(t("inL3"))}</p><a class="btn" href="#/about">${esc(t("abTab"))}</a></div></section>`;
@@ -209,14 +147,9 @@
       </button>`).join("")}</div>`;
   }
 
-  // below the three ways on the Discover page: the five perfumes side by side, each on its own colour
+  // below the three ways on the Discover page: the five perfumes side by side with their main scents
   function shelfHTML() {
-    return `<section class="shelf"><h2>${esc(t("collectionTitle"))}</h2><div class="shelf-row">${products.map((p) => `
-      <button class="shelf-i" type="button" data-open="${esc(p.id)}">
-        <img src="${esc(tileOf(p))}" alt="" width="900" height="1200" loading="lazy">
-        <strong>${esc(p.name)}</strong>
-        <span>${(p.notes || []).slice(0, 3).map((n) => esc(I.noteName(n))).join(", ")}</span>
-      </button>`).join("")}</div></section>`;
+    return `<section class="shelf"><h2>${esc(t("collectionTitle"))}</h2><div class="shelf-row">${products.map((p) => labelHTML(p, { notes: true })).join("")}</div></section>`;
   }
 
   function renderPage() {
@@ -230,7 +163,6 @@
     if (curTab && curTab.parentElement) { const row = curTab.parentElement; row.scrollTo({ left: curTab.offsetLeft - (row.clientWidth - curTab.offsetWidth) / 2, behavior: "smooth" }); }
     updateNewTab();
     document.body.dataset.route = route;
-    paintGround();
     $("page-title").textContent = t(cfg.title);
     $("page-sub").textContent = t(cfg.sub);
     document.querySelector(".page-head").classList.toggle("sr-only", !!cfg.home);     // the names are the headline there
@@ -247,7 +179,7 @@
     import("/about.js").then((m) => m.unmountStory()).catch(() => {});
     if (!products.length) return;
     pageActions(route);
-    if (cfg.home) { $("products").innerHTML = homeHTML(); paintGround(); watchImages($("products")); return; }
+    if (cfg.home) { $("products").innerHTML = homeHTML(); watchImages($("products")); return; }
     if (cfg.discover) { $("products").innerHTML = discoverHTML() + shelfHTML(); watchImages($("products")); return; }
     if (cfg.custom) { loadFeatures().then((m) => { if (currentRoute() === route) m.renderCompare(featureCtx(), $("products")); }); return; }
     const list = cfg.list();
@@ -256,7 +188,7 @@
       $("products").innerHTML = `<div class="empty"><p>${esc(t(cfg.empty))}</p>${cta}</div>`;
       return;
     }
-    $("products").innerHTML = list.map((p) => cardHTML(p, route)).join("");
+    $("products").innerHTML = list.map((p) => labelHTML(p)).join("");
     watchImages($("products"));
   }
 
@@ -432,7 +364,7 @@
     const row = (k, v) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`;
     return `
       <section class="pd-s pd-intro">
-        <h1>${esc(p.name)}</h1>
+        <h1>${esc(p.name)}</h1>${RULE}
         <p class="pd-sub">${esc(t("pdSizeVal"))}</p>
         <p class="pd-price">${fmt(p.price)}</p>
         ${(p.notes || []).length && p.kind !== "set" ? `<div class="pd-acts"><button class="pd-act" type="button" data-chapter><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4.3 12 6c2.5-1.7 5-2 8-.5V19c-3-1.5-5.5-1.2-8 .5C9.5 17.8 7 17.5 4 19z"/><path d="M12 6v13.500"/></svg>${esc(t("chRead"))}</button></div>` : ""}
@@ -471,7 +403,7 @@
     const th = p.theme || {};
     d.style.setProperty("--v-dark", th.bgDark || "#0d0c0a");
     d.style.setProperty("--v-glow", th.glow || "#8a6a2f");
-    d.style.setProperty("--wall", p.wall || "#3b0718"); d.style.setProperty("--ink", p.ink || "#e4dcf6");
+    d.style.setProperty("--wall", p.wall || "#07112e"); d.style.setProperty("--ink", p.ink || "#ecd9a0"); d.style.setProperty("--frame", p.frame || "#d9bd78");
     d.hidden = false;
     document.body.style.overflow = "hidden";
     $("pd-scroll").scrollTop = 0;
@@ -772,7 +704,7 @@
   const root = document.documentElement;
   function applyTheme(mode) {
     root.dataset.theme = mode;
-    paintGround();
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#0c0e14" : "#eceae5");
     $("theme-btn").setAttribute("aria-label", t(mode === "dark" ? "toLight" : "toDark"));
   }
   $("theme-btn").addEventListener("click", () => {
@@ -921,7 +853,7 @@
       return;
     }
     const op = e.target.closest("[data-open]");
-    if (op) { openDetail(op.dataset.open, op.closest(".pick") ? null : (op.closest(".card") && op.closest(".card").querySelector(".media img")) || (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
+    if (op) { openDetail(op.dataset.open, op.closest(".lab-pic") ? null : (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
     const t_ = e.target.closest("button");
     if (!t_) return;
     if (t_.dataset.view) openViewer(t_.dataset.view);

@@ -40,7 +40,7 @@ export function openChapter(ctx, p, { onClose } = {}) {
 
   const el = document.createElement("div");
   el.className = "ch"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", p.name);
-  el.style.setProperty("--wall", p.wall || "#3b0718"); el.style.setProperty("--ink", p.ink || "#e4dcf6"); el.style.setProperty("--deep", th.bgDark || "#0c0a07");
+  el.style.setProperty("--wall", p.wall || "#07112e"); el.style.setProperty("--ink", p.ink || "#ecd9a0"); el.style.setProperty("--frame", p.frame || "#d9bd78"); el.style.setProperty("--deep", th.bgDark || "#0c0a07");
   el.innerHTML = `
     <div class="ch-glow" aria-hidden="true"></div>
     <div class="ch-chrome">

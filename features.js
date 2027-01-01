@@ -145,7 +145,7 @@ export function openQuiz(ctx) {
       <button class="qz-x" data-qz="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("qzMatch"))}</p>
       <div class="qz-res">
-        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}" style="background:${esc(best.tint || "")}">
+        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}" style="background:${esc(best.wall || "")}">
         <h2>${esc(best.name)}</h2>
         <p class="qz-notes">${(best.notes || []).slice(0, 4).map((n) => esc(I.noteName(n))).join(" · ")}</p>
         <p class="qz-price">${fmt(best.price)}</p>
@@ -186,7 +186,7 @@ export function renderCompare(ctx, root) {
   const notes = (p) => `<ul class="cmp-notes">${(p.notes || []).map((n) => `<li>${esc(I.noteName(n))}</li>`).join("")}</ul>`;
   const head = (p) => `
     <div class="cmp-head">
-      <button class="cmp-pic" data-open="${esc(p.id)}"><img src="${esc(p.tile || p.image)}" alt="${esc(p.name)}" style="background:${esc(p.tint || "")}"></button>
+      <button class="cmp-pic" data-open="${esc(p.id)}"><img src="${esc(p.tile || p.image)}" alt="${esc(p.name)}" style="background:${esc(p.wall || "")}"></button>
       <h3 data-open="${esc(p.id)}">${esc(p.name)}</h3>
       <span class="price">${fmt(p.price)}</span>
     </div>`;

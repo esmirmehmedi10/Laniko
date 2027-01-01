@@ -169,7 +169,7 @@ export function openMood(ctx) {
       <button class="qz-x" data-md="close" aria-label="${esc(t("qzClose"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <p class="qz-step">${esc(t("qzMatch"))}</p>
       <div class="qz-res">
-        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}" style="background:${esc(best.tint || "")}">
+        <img src="${esc(best.tile || best.image)}" alt="${esc(best.name)}" style="background:${esc(best.wall || "")}">
         <h2>${esc(best.name)}</h2>
         ${why ? `<p class="md-why">${esc(why)}</p>` : `<p class="md-why">${esc(I.desc(best.id) || best.description)}</p>`}
         <p class="qz-price">${fmt(best.price)}</p>
@@ -203,29 +203,25 @@ export async function makeScentCard(ctx, p) {
   const { I } = ctx, t = I.t, W = 1080, H = 1920, ar = I.lang === "ar";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
-  const deep = p.wall || "#3b0718", ink = "#3b0718", font = '"Karla", "Alexandria", "PingFang SC", "Noto Sans SC", sans-serif', big = '"Six Caps", sans-serif';
-  try { await Promise.race([Promise.all([document.fonts.load('400 100px "Six Caps"', p.name), document.fonts.load('500 100px "Karla"', p.name), document.fonts.load('500 100px "Alexandria"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
-  const [img, logo] = await Promise.all([loadImg(p.bottle || p.image), loadImg("/logo.svg").catch(() => null)]);
-  const M = 72, x = ar ? W - M : M;
-  c.fillStyle = p.tint || "#cfc3ea"; c.fillRect(0, 0, W, H);
-  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = ar ? "right" : "left";
-  // the name, as wide as the card (Six Caps has small capitals for lower case)
-  const name = p.name.toUpperCase();
-  c.fillStyle = deep; c.font = `400 400px ${big}`;
-  const size = Math.min(470, 400 * (W - 2 * M) / c.measureText(name).width); c.font = `400 ${size}px ${big}`;
-  const base = 175 + size * .98; c.fillText(name, x, base);
-  c.fillStyle = ink; c.font = `500 42px ${font}`; c.fillText(t("scardTitle"), x, 120);
-  // the bottle, slightly tilted, with a soft shadow
-  const bh = Math.min(1130, H - base - 270), bw = bh * 520 / 900;
-  c.save(); c.translate(W * .52, base + 60 + bh / 2); c.rotate(.085); c.shadowColor = "rgba(59,7,24,.36)"; c.shadowBlur = 70; c.shadowOffsetY = 44; c.drawImage(img, -bw / 2, -bh / 2, bw, bh); c.restore();
-  const notes = (p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join(", ");
-  let ns = 38; c.font = `500 ${ns}px ${font}`;
-  while (ns > 22 && c.measureText(notes).width > W - 2 * M - 110) { ns -= 2; c.font = `500 ${ns}px ${font}`; }
-  c.fillText(notes, x, H - 128);
-  c.font = `700 34px ${font}`; c.fillText(location.host, x, H - M);
-  if (logo) { const lh = 150, lw = Math.ceil(lh * 631 / 1595), oc = document.createElement("canvas"); oc.width = lw; oc.height = lh;
-    const o = oc.getContext("2d"); o.drawImage(logo, 0, 0, lw, lh); o.globalCompositeOperation = "source-in"; o.fillStyle = ink; o.fillRect(0, 0, lw, lh);
-    c.drawImage(oc, ar ? M : W - M - lw, H - M - lh); }
+  const wall = p.wall || "#07112e", ink = p.ink || "#ecd9a0", frame = p.frame || "#d9bd78", font = '"Cormorant Garamond", "Amiri", "Songti SC", "Noto Serif SC", serif';
+  try { await Promise.race([Promise.all([document.fonts.load('500 100px "Cormorant Garamond"', p.name), document.fonts.load('600 100px "Cormorant Garamond"', p.name), document.fonts.load('400 100px "Amiri"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
+  const img = await loadImg(p.bottle || p.image), M = 130, mid = W / 2;
+  // the picture is the bottle's label, enlarged: label colour, double frame, name, rule
+  c.fillStyle = wall; c.fillRect(0, 0, W, H);
+  c.strokeStyle = frame; c.lineWidth = 6; c.strokeRect(48, 48, W - 96, H - 96); c.lineWidth = 2.5; c.strokeRect(66, 66, W - 132, H - 132);
+  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = "center"; c.fillStyle = ink;
+  const line = (s, size, w, y, max = W - 2 * M) => { let z = size; c.font = `${w} ${z}px ${font}`; while (z > 24 && c.measureText(s).width > max) { z -= 2; c.font = `${w} ${z}px ${font}`; } c.fillText(s, mid, y); };
+  line(t("scardTitle"), 54, 600, 190);
+  const bh = 980, bw = bh * 520 / 900;
+  c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 80; c.shadowOffsetY = 44; c.drawImage(img, mid - bw / 2, 250, bw, bh); c.restore();
+  if ("letterSpacing" in c) c.letterSpacing = "10px";
+  line(p.name.toUpperCase(), 124, 500, 1425);
+  if ("letterSpacing" in c) c.letterSpacing = "0px";
+  c.strokeStyle = c.fillStyle = frame; c.lineWidth = 3; c.beginPath(); c.moveTo(mid - 210, 1500); c.lineTo(mid - 30, 1500); c.moveTo(mid + 30, 1500); c.lineTo(mid + 210, 1500); c.stroke();
+  c.save(); c.translate(mid, 1500); c.rotate(Math.PI / 4); c.fillRect(-9, -9, 18, 18); c.restore();
+  c.fillStyle = ink;
+  line((p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join(", "), 50, 600, 1605);
+  line(location.host, 46, 600, 1765);
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
 }
 

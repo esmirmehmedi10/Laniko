@@ -1,68 +1,59 @@
 ---
 name: Laniko
-description: Five perfume names, as large as the page allows, on the colour of the chosen one.
+description: Every perfume is drawn as its own bottle label, on the off-white of the bottle.
 colors:
-  lilac: "#cfc3ea"
-  oxblood: "#3b0718"
-  lilac-pale: "#ebe4f9"
-  lilac-ink: "#e4dcf6"
-  lilac-tile: "#b5a4de"
-  tint-blanc: "#eed5a8"
-  tint-reve: "#a9d9b8"
-  tint-noir: "#cdc4bb"
-  tint-rouge: "#f3aeb0"
-  tint-bleu: "#a9c6f7"
-  muted: "#5f3f66"
-  night: "#1c0d22"
-  tomato: "#ff6a45"
-  ink-blanc: "#6b3f0e"
-  ink-reve: "#07452c"
-  ink-noir: "#1c120e"
-  ink-rouge: "#6d0a1c"
-  ink-bleu: "#10246b"
+  glass: "#eceae5"
+  navy: "#0a1330"
+  paper: "#f8f6f1"
+  muted: "#4c5162"
+  gold: "#ecd9a0"
+  gold-line: "#d9bd78"
+  gold-dark: "#8a6a2c"
+  night: "#0c0e14"
+  label-blanc: "#d7b88d"
+  label-reve: "#08260f"
+  label-noir: "#12100b"
+  label-rouge: "#4a0408"
+  label-bleu: "#07112e"
 typography:
   display:
-    fontFamily: Six Caps, Alexandria, sans-serif
-    fontSize: 330px
-    fontWeight: 400
-    lineHeight: 1.24
-  headline:
-    fontFamily: Six Caps, Alexandria, sans-serif
-    fontWeight: 400
-    lineHeight: 1.16
+    fontFamily: Cormorant Garamond, Amiri, serif
+    fontSize: 100px
+    fontWeight: 500
+    lineHeight: 1.08
+    letterSpacing: 0.06em
   body:
-    fontFamily: Karla, Alexandria, sans-serif
-    fontSize: 1.0625rem
-    fontWeight: 400
-    lineHeight: 1.5
+    fontFamily: Cormorant Garamond, Amiri, serif
+    fontSize: 1.25rem
+    fontWeight: 600
+    lineHeight: 1.4
 components:
   button-primary:
-    backgroundColor: "{colors.oxblood}"
-    textColor: "{colors.lilac}"
-    padding: 12px 28px
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.glass}"
+    padding: 10px 28px
 ---
 
 # Laniko
 
 ## Overview
 
-A fashion-magazine cover that sells perfume. The home page is a list of the five names in enormous condensed capitals. One is chosen and takes its own dark ink; its bottle leans beside the list with the price and the button. The page takes the colour of the chosen perfume.
+The shop is built from the thing it sells: the label on the bottle. Each perfume is a panel in its label colour with a double gold frame, its name in spaced capitals, a thin rule with a diamond, and a gold plate to buy it. The page around the labels is the off-white of the bottle.
 
 ## Colors
 
-- Each perfume owns a light colour (`tint`) and a dark ink (`wall`), both in `products.json`. Sand, green, stone, rose and blue follow the labels.
-- The whole home page, from menu to footer, takes the colours of the chosen perfume: tint as ground and ink as text by day, the dark ink as ground by night. `paintGround()` in `app.js` works out the shades in between.
-- On the perfume's own page and story the dark ink is the ground, with pale text. Pictures of a bottle always stand on its tint.
-- Pages that belong to no single perfume stay lilac with oxblood text. Tomato is only for warnings and one quiz answer.
+- Each perfume owns three colours in `products.json`: `wall` (label ground), `ink` (writing) and `frame` (the gold lines). Blanc Royal is the one light label, with brown writing.
+- Its label, product page, story, pictures and share card all use those three.
+- Pages that belong to no perfume are off-white with navy text; at night near-black with cream-gold text. The labels stay the same by day and night.
 - Body text keeps a contrast of at least 4.5:1, large text 3:1.
 
 ## Typography
 
-Six Caps for headings and names, always in capitals and never below about 4rem, because it is so narrow. Karla for everything that is read. Arabic and Chinese headings use Alexandria or the system font at 42% of the size (`--d`), since those letters are much wider; perfume names stay in Latin letters. Line height never goes below 1.1 for capitals with accents.
+Cormorant Garamond for everything; Amiri for Arabic; the system serif for Chinese. The letters are fine, so running text is large (1.25rem) and semi-bold (600), never lighter or below about 1.0625rem. Headings are spaced capitals. Perfume names stay in Latin letters in every language. Numbers use lining figures.
 
 ## Layout
 
-Names on the leading side, the bottle on the other. On wide screens the bottle stays in place while the list scrolls past, and the name in the middle becomes the chosen one. On phones all five names fit above the bottle.
+One wide label for the new perfume (`featured` in `products.json`), four smaller labels in a row below it (two by two on phones), then the Discovery Set as a white label. The logo stands in the middle of the header, on the leading side on smaller screens.
 
 ## Elevation & Depth
 
@@ -70,19 +61,20 @@ Flat colour. Only the bottles, the cart, messages and the gift card cast a shado
 
 ## Shapes
 
-Square corners everywhere.
+Square corners. The double frame belongs to labels: perfumes, the Discovery Set, quiz answers, the story and the gift window.
 
 ## Components
 
-- **Name:** pointing at it, tabbing to it, scrolling to it or a first tap chooses it; a click or second tap opens the perfume.
-- **Button:** a plain plate that fills with the ground colour from below on hover.
-- **Ways to find a scent:** three compact columns split by hairlines, small bold titles in Karla; plain rows on phones.
-- **Tile:** the leaning bottle on its own tint (`images/bottles/<id>-tile.webp`).
+- **Label** (`labelHTML` in `app.js`, `.lab`): bottle and name open the perfume; heart and button sit inside the frame.
+- **Rule** (`.rule`): two thin lines and a diamond, under a label's name only.
+- **Button:** a plain plate that turns into an outline on hover.
+- **Ways to find a scent:** three compact columns split by thin gold lines; plain rows on phones.
+- **Tile:** the bottle on its label colour (`images/bottles/<id>-tile.webp`).
 - **Messages:** errors stand next to the button that caused them.
 
 ## Do's and Don'ts
 
-- Do give a new perfume its own tint and dark ink, then run `tools/cut_bottles.py`.
-- Do show the bottle whole, cap and label.
-- Don't set running text in Six Caps.
-- Don't add gradients, gold trim or rounded corners.
+- Do give a new perfume its `wall`, `ink` and `frame`, then run `tools/cut_bottles.py`.
+- Do keep text inside the frame in all eight languages.
+- Don't put frames around ordinary page sections.
+- Don't add gradients, rounded corners or thin small text.
