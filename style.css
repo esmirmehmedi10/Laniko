@@ -455,5 +455,68 @@ html[lang="ar"] :is(.st-text, .st-title, .st-end) { line-height: 1.5; }
 .gf-item { border: 1px solid #d9bd78; border-radius: 0; } .gf-card { position: relative; z-index: 2; border: 0; background: #f8f6f1; color: #0a1330; box-shadow: inset 0 0 0 1px #8a6a2c, 0 16px 50px rgba(8, 8, 12, .3); }
 .gf-msg { font-style: normal; font-weight: 600; font-size: 1.5rem; line-height: 1.25; color: inherit; margin-bottom: 12px; } .gf-names { color: #4c5162; font-size: 1.125rem; letter-spacing: 0; } .gf .qz-main { --b: #0a1330; --t: #f8f6f1; border: 0; background: var(--b); color: var(--t); border-radius: 0; letter-spacing: 0; text-transform: none; font-size: 1.25rem; font-weight: 700; } .gf .qz-main:hover { background: transparent; color: var(--b); }
 .ar-b { border-color: #ecd9a0; color: #ecd9a0; border-radius: 0; } .ar-b:active { background: #ecd9a0; } .ar-scan i { border-color: #ecd9a0; }
+/* ---------- welcome: golden doors ---------- */
+.welcome { display: none; position: fixed; inset: 0; z-index: 80; overflow: hidden; background: #0a0805; touch-action: none; cursor: pointer; }
+html.has-welcome .welcome { display: block; }
+.wl-door { position: absolute; inset: 0; overflow: hidden; will-change: transform; transition: transform 1.55s cubic-bezier(.72, 0, .18, 1) .3s; }
+.wl-r { visibility: hidden; }      /* the right door only shows once the doors are cut along the logo's outline */
+.wl-img { position: absolute; inset: 0; background: #0a0805 url(/images/welcome-wide-2.webp) center / cover no-repeat;
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(1.08); }
+@media (orientation: portrait) { .wl-img { background-image: url(/images/welcome-tall-2.webp); } }
+.wl-shine { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.wl-shine::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: -40%; width: 40%; transform: translateX(-100%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 232, 178, .2), transparent); mix-blend-mode: screen; animation: wlShine 6.5s ease-in-out 1.4s infinite; }
+@keyframes wlShine { 0% { transform: translateX(-100%) skewX(-18deg); } 55%, 100% { transform: translateX(480%) skewX(-18deg); } }
+.wl-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; pointer-events: none; background: linear-gradient(transparent, rgba(5, 4, 3, .72)); }
+.wl-enter { position: absolute; left: 50%; bottom: max(7vh, calc(34px + env(safe-area-inset-bottom))); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 10px 24px; background: transparent; border: 0; color: #e8d7a9; font-family: var(--font); font-weight: 600; font-size: 1.375rem; letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 1px 12px rgba(0, 0, 0, .9); cursor: pointer; }
+.wl-enter:focus { outline: none; }
+.wl-enter:focus-visible { outline: 1px solid rgba(217, 185, 106, .7); outline-offset: 6px; }
+.wl-enter span { padding-inline-start: .38em; }
+.wl-enter span[lang="ar"], .wl-enter span[lang="zh"] { letter-spacing: 0; padding: 0; }
+.wl-enter span[lang="ar"] { font-family: var(--font); font-size: 1.4rem; }
+.wl-enter i { width: 1px; height: 38px; background: linear-gradient(#d9b96a, transparent); transform-origin: top; animation: wlCue 2s ease-in-out infinite; }
+@keyframes wlCue { 0% { transform: scaleY(0); opacity: 0; } 40% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+.welcome.open { pointer-events: none; background: transparent; }
+.welcome.open .wl-r { visibility: visible; }
+.welcome.open .wl-l { transform: translateX(-103%); }
+.welcome.open .wl-r { transform: translateX(103%); }
+.welcome.open .wl-shine, .welcome.open .wl-bottom, .welcome.open .wl-enter { opacity: 0; transition: opacity .35s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .wl-shine { display: none; } .wl-enter i { animation: none; opacity: .7; transform: none; }
+  .welcome.open .wl-door { transition: opacity .5s ease; opacity: 0; } .welcome.open .wl-l, .welcome.open .wl-r { transform: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .wl-enter { bottom: max(1.5vh, calc(8px + env(safe-area-inset-bottom))); gap: 6px; } .wl-enter i { height: 22px; } }
+/* the logo on the welcome screen is the vector file (sharp at any size), one copy per door so it splits with them */
+.wl-logo { position: absolute; left: 50%; top: 46%; height: min(56svh, 560px); width: auto; aspect-ratio: 631 / 1595; transform: translate(-50%, -50%); overflow: visible;
+  filter: drop-shadow(0 0 16px rgba(255, 214, 130, .22)) drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+
+.wl-enter span { display: inline-block; transition: opacity .38s ease, transform .38s ease; }
+.wl-enter span.swap { opacity: 0; transform: translateY(6px); }
+/* the logo draws itself in gold, fills with light, then breathes; the light sweep follows */
+.wl-logo { fill: url(#wl-gold); fill-opacity: 0; stroke: url(#wl-gold); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  transform: translate(calc(-50% + var(--tx, 0px) * .7), calc(-50% + var(--ty, 0px) * .7));
+  animation: wlDraw 1s cubic-bezier(.55, .1, .3, 1) .1s forwards, wlFill .55s ease .75s forwards, wlBreath 6s ease-in-out 1.5s infinite; }
+@keyframes wlDraw { to { stroke-dashoffset: 0; } }
+@keyframes wlFill { to { fill-opacity: 1; stroke-width: 0; } }
+@keyframes wlBreath {
+  0%, 100% { scale: 1; filter: drop-shadow(0 0 16px rgba(255, 214, 130, .22)) drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+  50% { scale: 1.02; filter: drop-shadow(0 0 32px rgba(255, 214, 130, .5)) drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+}
+.wl-shine::before { animation-delay: 1.3s; }
+@media (prefers-reduced-motion: reduce) {
+  .wl-logo { animation: none; fill-opacity: 1; stroke-width: 0; stroke-dashoffset: 0; }
+  .wl-enter span { transition: none; }
+}
+
+/* when the doors open the logo is finished at once */
+.welcome.open .wl-logo { animation: none; fill-opacity: 1; stroke-width: 0; stroke-dashoffset: 0; scale: 1; }
+
+/* touching the welcome page must never highlight or select anything */
+.welcome, .welcome * { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: none; }
+.welcome ::selection { background: transparent; }
+html.has-welcome, html.has-welcome * { -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important; }
+.welcome > *, .welcome .wl-img, .welcome .wl-logo, .welcome .wl-logo * { pointer-events: none; }      /* every touch lands on the welcome page itself, never on the logo or the photo */
+.welcome .wl-enter { pointer-events: auto; } .welcome .wl-enter:focus-visible { outline: 1px solid #d9bd78; outline-offset: 6px; }
+.welcome .wl-logo { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; transition-delay: 0s !important; scroll-behavior: auto !important; } }
 @media (max-width: 599px) { .tabs { justify-content: space-between; } }

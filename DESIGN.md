@@ -70,6 +70,7 @@ Square corners. The double frame belongs to labels: perfumes, the Discovery Set,
 - **Button:** a plain plate that turns into an outline on hover.
 - **Ways to find a scent:** three compact columns split by thin gold lines; plain rows on phones.
 - **Tile:** the bottle on its label colour (`images/bottles/<id>-tile.webp`).
+- **Welcome doors:** once per visit, black marble doors close the shop; the gold logo draws itself, and a tap splits the doors along its outline. The owner wants this entrance kept.
 - **Messages:** errors stand next to the button that caused them.
 
 ## Do's and Don'ts

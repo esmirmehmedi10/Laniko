@@ -469,7 +469,7 @@
 
   // the page behind must not scroll while a window is open
   function updateLock() {
-    document.body.style.overflow = (detailId || !$("viewer").hidden || gate) ? "hidden" : "";
+    document.body.style.overflow = (detailId || !$("viewer").hidden || gate || welcomeEl) ? "hidden" : "";
   }
 
   // ---- 3D viewer ----
@@ -898,6 +898,84 @@
     if (p && p.model) fetch(p.model).catch(() => {});
   }, { passive: true });
 
+  // ---- welcome: every visit starts with the golden doors; a tap opens them. Tilting the phone (or moving the mouse) moves the light. ----
+  // the doors do not cut through the logo: they part along its right-hand outline, so the logo stays whole on the left door.
+  // points are (x, y) as fractions of the logo's width and height (computed from the logo's real shape plus a safety margin)
+  const DOOR_CUT = [[0.6437, -0.15], [0.6437, 0.1141], [0.9525, 0.4019], [0.972, 0.4301], [0.9984, 0.4451], [0.9984, 0.4583], [0.9889, 0.4658], [0.7994, 0.5448], [0.7851, 0.5542], [0.7989, 0.5636], [0.9968, 0.6483], [0.9984, 0.6953], [0.8717, 0.7423], [0.858, 0.7498], [0.8906, 0.7875], [0.9065, 0.8213], [0.9065, 0.8495], [0.8986, 0.8721], [0.8605, 0.9154], [0.8225, 0.9398], [0.7876, 0.9567], [0.6917, 0.9925], [0.6764, 1.0013], [0.496, 1.0671]];
+  let welcomeEl = null;
+  function showWelcome() {
+    return new Promise((resolve) => {
+      window.__lanikoReady = true;
+      const el = $("welcome");
+      if (!el || !document.documentElement.classList.contains("has-welcome")) return resolve();
+      welcomeEl = el;
+      updateLock();
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const label = $("wl-enter-t");
+      // the word "Enter" changes language every 2 seconds, through all 8 languages, starting with the visitor's own
+      let n = Math.max(0, I.LANGS.findIndex((l) => l.code === (I.hasChoice() ? I.lang : "en")));
+      const showWord = () => { const l = I.LANGS[n]; label.textContent = I.phrase(l.code, "welEnter"); label.lang = l.code; label.dir = l.dir; };
+      showWord();
+      const cyc = setInterval(() => {
+        label.classList.add("swap");
+        setTimeout(() => { n = (n + 1) % I.LANGS.length; showWord(); label.classList.remove("swap"); }, 380);
+      }, 2000);
+      // parallax: phone tilt (Android) or mouse / finger drag; eased so it never jumps
+      let tx = 0, ty = 0, gx = 0, gy = 0, raf = 0, base = null;
+      const step = () => {
+        raf = 0;
+        tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12;
+        el.style.setProperty("--tx", tx.toFixed(1) + "px"); el.style.setProperty("--ty", ty.toFixed(1) + "px");
+        if (Math.abs(gx - tx) > 0.1 || Math.abs(gy - ty) > 0.1) raf = requestAnimationFrame(step);
+      };
+      const aim = (x, y) => { gx = x; gy = y; if (!raf) raf = requestAnimationFrame(step); };
+      const onMove = (e) => aim(-(e.clientX / innerWidth - 0.5) * 26, -(e.clientY / innerHeight - 0.5) * 18);
+      const onTilt = (e) => {
+        if (e.gamma == null || e.beta == null) return;
+        if (base === null) base = e.beta;
+        aim(-Math.max(-30, Math.min(30, e.gamma)) / 30 * 14, -Math.max(-25, Math.min(25, e.beta - base)) / 25 * 10);
+      };
+      const D = window.DeviceOrientationEvent;
+      const tiltOn = !reduced && D && typeof D.requestPermission !== "function";   // iPhone would need a permission pop-up: it uses finger drag instead
+      if (!reduced) el.addEventListener("pointermove", onMove);
+      if (tiltOn) window.addEventListener("deviceorientation", onTilt);
+      let opened = false;
+      const open = () => {
+        if (opened) return; opened = true;
+        try { sessionStorage.setItem("laniko-welcome", "1"); } catch {}
+        clearInterval(cyc);
+        el.removeEventListener("pointermove", onMove);
+        if (tiltOn) window.removeEventListener("deviceorientation", onTilt);
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        // measure the logo where it is right now and cut the two doors along its outline
+        const lr = el.querySelector(".wl-logo").getBoundingClientRect(), Wd = el.clientWidth, Hd = el.clientHeight;
+        const mid = DOOR_CUT.slice(1).map(([u, v]) => [lr.left + u * lr.width, lr.top + v * lr.height]);
+        const line = [[lr.left + DOOR_CUT[0][0] * lr.width, 0], ...mid, [mid[mid.length - 1][0], Hd]];
+        const pts = line.map((p) => p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px").join(", ");
+        el.querySelector(".wl-l").style.clipPath = `polygon(0px 0px, ${pts}, 0px ${Hd}px)`;
+        el.querySelector(".wl-r").style.clipPath = `polygon(${pts}, ${Wd}px ${Hd}px, ${Wd}px 0px)`;
+        el.classList.add("open");
+        setTimeout(() => {
+          document.removeEventListener("keydown", onKey);
+          if (tiltOn) window.removeEventListener("deviceorientation", onTilt);
+          if (raf) cancelAnimationFrame(raf);
+          el.remove(); welcomeEl = null;
+          document.documentElement.classList.remove("has-welcome");
+          updateLock();
+          resolve();
+        }, reduced ? 650 : 1750);
+      };
+      el.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });   // stops the browser from painting its own tap highlight on the touched element
+      el.addEventListener("mousedown", (e) => e.preventDefault());           // no text selection or focus highlight on a tap
+      let down = null;
+      el.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+      el.addEventListener("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 14) open(); down = null; });   // opens on the touch itself, without waiting for the click
+      el.addEventListener("click", open);
+      const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } else if (e.key === "Tab") { e.preventDefault(); $("wl-enter").focus(); } };     // keyboard users: Enter or Space; Tab stays on the doors
+      document.addEventListener("keydown", onKey);
+    });
+  }
+
   async function init() {
     const params = new URLSearchParams(location.search);
     if (params.get("canceled")) { $("status").dataset.canceled = "1"; showStatus(t("canceled"), true); }
@@ -915,6 +993,7 @@
         if (g && g.l) I.setLang(g.l);
       } catch {}
     }
+    showWelcome();                                     // the shop loads behind the closed doors
     try {
       const res = await fetch("/products.json", { cache: "no-cache" });
       const all = await res.json();
