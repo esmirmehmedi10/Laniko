@@ -17,6 +17,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 - `images/bottles/*.webp`: cut from the shop's own product photos by `tools/cut_bottles.py`.
 - `images/seq/`: rendered from the shop's own 3D models by `tools/render_film.js`.
 - `sounds/spray.wav`: trimmed from a recording supplied by the owner (file name `homemade_sfx-spray-puff-272431.mp3`).
+- `sounds/cap.wav`: trimmed from a recording supplied by the owner (file name `freesound_community-open-cap-86216.mp3`).
 - `fonts/`: Marcellus, Hanken Grotesk, Alexandria and Cormorant Garamond, SIL Open Font License (licence files alongside).
 
 ## Finish review
