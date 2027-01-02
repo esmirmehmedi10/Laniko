@@ -10,7 +10,7 @@
 // frames that are a few pixels apart shows a ghost), the window of decoded frames is steered by where the page is heading, the picture
 // never steps back and forth between frames, and a fling cannot skip frames faster than they can be decoded and drawn.
 
-import { createMist } from "/mist.js?v=9";
+import { createMist } from "/mist.js?v=10";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
