@@ -75,7 +75,7 @@ function ring(c, dest, t, freq, vol, decay, drop = 1) {      // a damped resonan
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + decay + 0.02);
 }
 // how the two sounds are voiced
-const VOICE = { capPitch: 1, capBody: 1, capTick: 1, rub: 0.09, mist: 0.075, hold: 0.045, tone: 5600, mistVol: 0.3 };
+const VOICE = { capPitch: 1.06, capBody: 0.95, capTick: 1.25, rub: 0.085, mist: 0.08, hold: 0.042, tone: 6100, mistVol: 0.29 };
 
 function playCap(c, dest, t, vol = 1, V = VOICE) {
   const p = V.capPitch * rnd(0.97, 1.03), at = t + V.rub;
