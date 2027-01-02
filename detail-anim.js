@@ -18,7 +18,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export async function createScrollAnimation({ stage, canvas, mist, poster, scroller, base, reduce, tint, hooks = {} }) {
   let meta = null;
   try {
-    const r = await fetch(base + "/meta.json");
+    const r = await fetch(base + "/meta.json?r=5");
     if (r.ok) meta = await r.json();
   } catch { /* no frames: the page still shows the plain picture */ }
   if (!meta || meta.v !== 3) return null;
@@ -33,7 +33,7 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
   const bmps = new Array(N).fill(null);
   const pending = new Set();
   const useBitmap = typeof createImageBitmap === "function";
-  const KEY = 50;                           // every 50th frame stays decoded
+  const KEY = 48;                           // every 48th frame stays decoded
   const url = (i) => `${base}/${String(i).padStart(2, "0")}.webp?r=${meta.r || 0}`;       // the files never change under the same ?r=, so the browser keeps them for good
   let cur = 0, dirn = 1;
   let loadedFirst = false;
@@ -53,24 +53,32 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
     }
   };
   let winA = 3, winB = 14;                  // decoded window around the current frame: behind / ahead (in frames, already turned to the direction of travel)
-  const keep = (i) => i % KEY === 0 || i === N - 1 || (i >= cur - winA && i <= cur + winB) || !useBitmap;
+  let near = 0;                             // while the exact picture is still loading: the closest one that is already here
+  const keep = (i) => i === near || i % KEY === 0 || i === N - 1 || (i >= cur - winA && i <= cur + winB) || !useBitmap;
   const manage = () => {
     // decode what is about to be needed, nearest first, further ahead the farther the page still has to travel; release what is far away
     const lead = clamp(Math.ceil(Math.abs(target - shown)) + 6, 10, 24), back = 3;
     winA = dirn >= 0 ? back : lead; winB = dirn >= 0 ? lead : back;
+    near = cur; for (let d = 0; d < N && !blobs[near]; d++) near = blobs[cur - d] ? cur - d : blobs[cur + d] ? cur + d : cur;
+    decode(near);
     const s = dirn >= 0 ? 1 : -1;
     for (let d = 0; d <= lead; d++) {
       const f = cur + s * d; if (f >= 0 && f < N) decode(f);
       if (d <= back) { const g = cur - s * d; if (g >= 0 && g < N) decode(g); }
     }
-    if (useBitmap) for (let i = 0; i < N; i++) if (bmps[i] && !keep(i)) { bmps[i].close && bmps[i].close(); bmps[i] = null; }
+    if (useBitmap) for (let i = 0; i < N; i++) if (bmps[i] && bmps[i] !== lastA && !keep(i)) { bmps[i].close && bmps[i].close(); bmps[i] = null; }
   };
+  const decodeNear = (i) => { for (let d = 0; d <= 13; d++) for (const j of [i - d, i + d]) if (blobs[j]) { near = j; decode(j); return; } };
   const fetchFrame = async (i) => {
     if (blobs[i] || disposed) return;
+    busy++;
     try { const r = await fetch(url(i)); if (r.ok) blobs[i] = await r.blob(); } catch { /* skip */ }
-    if (blobs[i]) { if (Math.abs(i - cur) < 24 || i % KEY === 0) decode(i); if (!loadedFirst && i === 0) { loadedFirst = true; if (poster) poster.style.opacity = "0"; } kick(); }
+    busy--;
+    if (blobs[i]) { if (Math.abs(i - cur) < 24 || i % KEY === 0) decode(i); else if (Math.abs(i - cur) < Math.abs(near - cur)) manage(); if (!loadedFirst && i === 0) { loadedFirst = true; if (poster) poster.style.opacity = "0"; } kick(); }
   };
-  // load order: the first frame, then the key frames, then always the missing frame nearest to where the visitor is (ahead first)
+  // load order: the first picture, then the whole film in big steps (every 12th picture, so it can play from start to end within a moment),
+  // then always the missing picture nearest to where the visitor is (ahead first)
+  let busy = 0;
   const want = new Set();
   for (let i = 0; i < N; i++) want.add(i);
   const nextToLoad = () => {
@@ -79,7 +87,7 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
     if (want.has(0)) return 0;
     let best = -1, bd = 1e9;
     for (const i of want) {
-      const d = (i - cur) * (i >= cur ? 1 : 2.5) + (i % KEY === 0 ? -6 : 0);       // ahead is cheaper than behind; key frames first when equal
+      const d = (i - cur) * (i >= cur ? 1 : 2.5) + (i % 12 === 0 || i === N - 1 ? -1000 : 0);       // ahead is cheaper than behind; the big steps first
       if (d < bd) { bd = d; best = i; }
     }
     return best;
@@ -87,7 +95,7 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
   (async () => {
     await fetchFrame(0);
     const worker = async () => { for (;;) { if (disposed) return; const i = nextToLoad(); if (i < 0) return; want.delete(i); await fetchFrame(i); } };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    await Promise.all(Array.from({ length: 10 }, worker));
   })();
 
   // the picture for frame i; if it is not decoded yet, the closest decoded one on the side the page comes from (so the picture
@@ -194,6 +202,8 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
     // follow the scroll position smoothly, but never faster than the frames can be decoded and drawn (a fling plays the film instead of skipping it)
     let stepF = (target - shown) * (reduce ? 1 : 1 - Math.exp(-dt * 11));
     if (!reduce) { const cap = 170 * dt; if (stepF > cap) stepF = cap; else if (stepF < -cap) stepF = -cap; }
+    // never run ahead of the pictures: on a slow connection the film waits a moment instead of spraying before the cap is off
+    if (stepF > 0 && (want.size || busy)) { let i = Math.round(shown + stepF), ok = false; for (let d = 0; d <= 13 && !ok; d++) ok = !!(bmps[i - d] || bmps[i + d]); if (!ok) { stepF = 0; decodeNear(i); } }
     shown += stepF;
     if (Math.abs(target - shown) < 0.004) shown = target;
     const c = Math.round(shown);

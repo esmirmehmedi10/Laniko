@@ -457,7 +457,7 @@
       try { const y = +sessionStorage.getItem("laniko-pd-" + id); if (y > 0) $("pd-scroll").scrollTop = y; } catch {}
     }
     if (p.model) fetch(p.model).catch(() => {});          // the 3D model is fetched while the customer reads
-    import("/detail-anim.js?v=9").then((m) => m.createScrollAnimation({
+    import("/detail-anim.js?v=10").then((m) => m.createScrollAnimation({
       stage: $("pd-stage"), canvas: $("pd-canvas"), mist: $("pd-mist"), poster, scroller: $("pd-scroll"),
       base: `/images/seq/${p.id}`, tint: (p.theme || {}).smoke, reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       hooks: { onCap: () => snd && snd.cap(), onSpray: (a, pw) => snd && snd.spray(a, pw) },
