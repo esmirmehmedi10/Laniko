@@ -209,6 +209,7 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
     const c = Math.round(shown);
     if (c !== cur) { dirn = shown >= before ? 1 : -1; cur = c; manage(); }
     draw();
+    if (!reduce && hooks.onCap && before < meta.cap * (N - 1) && shown >= meta.cap * (N - 1)) hooks.onCap();   // the picture in which the cap starts to lift
     spray(before, dt);
     const misty = fog && fog.draw();
     if (shown !== target || misty || due) raf = requestAnimationFrame(tick);
@@ -225,9 +226,6 @@ export async function createScrollAnimation({ stage, canvas, mist, poster, scrol
     const dt = Math.max(0.008, (now - lastT) / 1000);
     const v = Math.abs(p - lastP) / dt * (animLen / 1400);                       // scroll speed in "whole pages per second"
     vel = vel * 0.5 + v * 0.5;
-    if (!reduce) {
-      if (p > meta.cap && lastP <= meta.cap && hooks.onCap) hooks.onCap();   // the cap starts to lift
-    }
     lastP = p; lastT = now;
     kick();
   };

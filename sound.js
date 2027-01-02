@@ -1,16 +1,13 @@
 // Optional sound and haptics for the product film: the cap coming off the bottle and the atomiser spraying.
 // Everything is synthesised with Web Audio (no audio files). Off until the visitor turns it on; the choice is remembered.
 //
-// Cap: a friction-fit cap does three things - it grips and creaks as it is drawn off the neck (a short, swelling
-// "shhk"), it lets go with a hollow pop (the cap's cavity and the glass neck ring for a few tens of milliseconds)
-// and it gives a small knock when it is clear. Spray: a pump click, then a turbulent rush of air (broadband
-// noise, bright, with fast random flutter and a low body of air) that lasts as long as the visitor keeps scrolling
-// through the spray, and a soft click of the pump springing back.
+// Spray: one press of a fine perfume pump. A soft click, then one short "pfft" of very fine mist: high and thin, loudest at once, gone within about
+// a third of a second. No low roar and no steady hiss (that is what a deodorant can sounds like). It is one sound per spray, however long the
+// visitor keeps scrolling. Cap: a well-made cap drawn off its neck. A breath of friction, then a soft, rounded "tup". No metal ringing. Both dry: no echo.
 const KEY = "laniko-sound";
-let ctx = null, master = null, enabled = false, lastBuzz = 0;
-let noiseBuf = null, flutterBuf = null;
-let air = null;                         // the always-running spray chain {gain, bright, body, flutter}
-let spraying = false, sprayStart = 0, sprayTimer = 0;
+let ctx = null, master = null, enabled = false;
+let noiseBuf = null;
+let spraying = false, sprayTimer = 0;
 
 try { enabled = localStorage.getItem(KEY) === "1"; } catch { /* private mode */ }
 
@@ -30,16 +27,6 @@ function makeBuffers(c) {
     // half white, half pink: keeps the top end that makes a spray sound like a spray
     d[i] = (0.5 * (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.22 + 0.5 * w) * 0.9; b6 = w * 0.115926;
   }
-  // slow random wobble (about 30 Hz) that makes the airflow flutter instead of hiss evenly
-  flutterBuf = c.createBuffer(1, sr * 2, sr);
-  const f = flutterBuf.getChannelData(0);
-  let y = 0, peak = 0.0001;
-  for (let i = 0; i < f.length; i++) { y += (Math.random() * 2 - 1 - y) * 0.006; f[i] = y; peak = Math.max(peak, Math.abs(y)); }
-  for (let i = 0; i < f.length; i++) f[i] /= peak;
-}
-
-function loopSource(c, buf, offset) {
-  const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, offset); return s;
 }
 
 // builds the whole graph on any (real or offline) context
@@ -49,23 +36,6 @@ function build(c) {
   const m = c.createGain(); m.gain.value = 0.9; m.connect(comp); comp.connect(c.destination);
   const bus = c.createGain(); bus.connect(m);      // dry: no room, no reverb
   master = bus;
-
-  // --- the atomiser: bright rush + low body of air, both fluttering, behind one gain
-  const gain = c.createGain(); gain.gain.value = 0;
-  const flutter = c.createGain(); flutter.gain.value = 0.75;           // base level of the flutter stage
-  const lfo = loopSource(c, flutterBuf, 0), lfoDepth = c.createGain(); lfoDepth.gain.value = 0.28;
-  lfo.connect(lfoDepth); lfoDepth.connect(flutter.gain);
-  const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1700; hp.Q.value = 0.6;
-  const bright = c.createBiquadFilter(); bright.type = "peaking"; bright.frequency.value = 5600; bright.gain.value = 7; bright.Q.value = 0.8;
-  const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 12000;
-  const src = loopSource(c, noiseBuf, 0);
-  src.connect(hp); hp.connect(bright); bright.connect(lp); lp.connect(flutter);
-  const bodyBp = c.createBiquadFilter(); bodyBp.type = "bandpass"; bodyBp.frequency.value = 850; bodyBp.Q.value = 0.55;
-  const bodyG = c.createGain(); bodyG.gain.value = 0.4;
-  const src2 = loopSource(c, noiseBuf, 1.3);
-  src2.connect(bodyBp); bodyBp.connect(bodyG); bodyG.connect(flutter);
-  flutter.connect(gain); gain.connect(bus);
-  air = { gain, bright, body: bodyG };
   return c;
 }
 
@@ -82,7 +52,7 @@ export function wake() { if (enabled) ensure(); }
 export function setEnabled(on) {
   enabled = !!on;
   try { localStorage.setItem(KEY, enabled ? "1" : "0"); } catch { /* ignore */ }
-  if (enabled) { if (ensure()) knock(ctx, master, ctx.currentTime, 0.45, 0.9); buzz(14); }
+  if (enabled) { if (ensure()) playCap(ctx, master, ctx.currentTime + 0.02, 0.8); buzz(14); }
   return enabled;
 }
 function buzz(ms) { try { if (enabled && navigator.vibrate) navigator.vibrate(ms); } catch { /* not supported */ } }
@@ -104,93 +74,60 @@ function ring(c, dest, t, freq, vol, decay, drop = 1) {      // a damped resonan
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + decay + 0.02);
 }
-function knock(c, dest, t, vol = 1, pitch = 1) {              // a small hard "tok": a click with a short body
-  noiseHit(c, dest, t, { dur: 0.012, freq: 3200 * pitch, Q: 1.4, vol: 0.32 * vol });
-  ring(c, dest, t, 780 * pitch, 0.2 * vol, 0.05, 0.8);
-  ring(c, dest, t, 2350 * pitch, 0.07 * vol, 0.03);
+// how the two sounds are voiced
+const VOICE = { capPitch: 1, capBody: 1, capTick: 1, rub: 0.09, mist: 0.075, hold: 0.045, tone: 5600, mistVol: 0.3 };
+
+function playCap(c, dest, t, vol = 1, V = VOICE) {
+  const p = V.capPitch * rnd(0.97, 1.03), at = t + V.rub;
+  // the friction of the cap on the neck: barely there, swelling towards the release
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); s.buffer = noiseBuf;
+  bp.type = "bandpass"; bp.Q.value = 0.9; bp.frequency.setValueAtTime(1500 * p, t); bp.frequency.linearRampToValueAtTime(2500 * p, at);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.075 * vol, at - 0.006); g.gain.linearRampToValueAtTime(0, at + 0.006);
+  s.connect(bp); bp.connect(g); g.connect(dest); s.start(t, rnd(0, 2), V.rub + 0.02);
+  // the release: a rounded, damped body (the middle tones carry it on a phone's small speaker) under a soft touch of noise
+  noiseHit(c, dest, at, { dur: 0.02, type: "lowpass", freq: 1900 * V.capTick, Q: 0.5, vol: 0.34 * vol, attack: 0.0016 });
+  ring(c, dest, at, 225 * p, 0.26 * vol * V.capBody, 0.1, 0.75);
+  ring(c, dest, at, 505 * p, 0.34 * vol * V.capBody, 0.08, 0.82);
+  ring(c, dest, at, 810 * p, 0.24 * vol, 0.05, 0.88);
+  ring(c, dest, at + 0.001, 1430 * p, 0.085 * vol * V.capTick, 0.022, 0.92);
 }
 
-// the cap: one short, solid metal "tock". A tiny rub as it starts to slide leads straight into the release (a dense
-// thock with real body) and a brief metal ring that is part of the same hit and gone within about 40 ms. Dry: no echo.
-// Every play varies a little, like a real hand.
-function playCap(c, dest, t) {
-  const v = rnd(0.95, 1.05) * 1.4, vol = rnd(0.95, 1.05);     // v: overall pitch of the hit
-  // a very short rub, so it reads as the start of the same sound and not as a separate one
-  const dur = 0.022, s = c.createBufferSource(); s.buffer = noiseBuf;
-  const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1; bp.frequency.value = 1700 * v;
-  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(0.12 * vol, t + dur); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.003);
-  s.connect(bp); bp.connect(g); g.connect(dest); s.start(t, rnd(0, 2), dur + 0.05);
-  const p = t + dur;
-  noiseHit(c, dest, p, { dur: 0.016, type: "lowpass", freq: 4600, Q: 0.7, vol: 0.5 * vol, attack: 0.0007 });
-  noiseHit(c, dest, p, { dur: 0.028, type: "bandpass", freq: 1000 * v, Q: 0.8, vol: 0.28 * vol, attack: 0.0008 });
-  ring(c, dest, p, 430 * v, 0.46 * vol, 0.045, 0.88);      // body of the thock
-  ring(c, dest, p, 860 * v, 0.24 * vol, 0.032);
-  ring(c, dest, p, 200 * v, 0.26 * vol, 0.055, 0.85);      // weight
-  const f0 = 2150 * v;                                      // the metal in the same hit: short, inharmonic
-  ring(c, dest, p, f0, 0.1 * vol, 0.045);
-  ring(c, dest, p, f0 * 2.32, 0.055 * vol, 0.03);
-  ring(c, dest, p, f0 * 3.87, 0.03 * vol, 0.02);
-}
-
-// pump click when the atomiser is pressed, and the softer one when it springs back
-function pumpClick(c, dest, t, vol) {
-  noiseHit(c, dest, t, { dur: 0.008, freq: 4200, Q: 1.6, vol: 0.3 * vol, attack: 0.0008 });
-  ring(c, dest, t, 1150, 0.16 * vol, 0.028, 0.75);
-  ring(c, dest, t + 0.006, 320, 0.12 * vol, 0.03);
+function playSpray(c, dest, t, power = 1, V = VOICE) {
+  const pw = clamp(power, 0.7, 1.5), v = rnd(0.96, 1.04), on = t + 0.022, end = on + V.hold + V.mist * 6;
+  // the button going down: soft, more felt than heard
+  noiseHit(c, dest, t, { dur: 0.011, type: "lowpass", freq: 2300, Q: 0.5, vol: 0.13, attack: 0.0012 });
+  ring(c, dest, t, 520 * v, 0.07, 0.024, 0.8);
+  // the mist: thin and high; as the pressure falls it gets softer and a little darker
+  const s = c.createBufferSource(), hp = c.createBiquadFilter(), hp2 = c.createBiquadFilter(), tone = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noiseBuf; hp.type = hp2.type = "highpass"; hp.frequency.value = hp2.frequency.value = 2500; hp.Q.value = hp2.Q.value = 0.6;
+  tone.type = "peaking"; tone.Q.value = 0.9; tone.gain.value = 5; tone.frequency.setValueAtTime(V.tone * (0.9 + 0.1 * pw), on); tone.frequency.exponentialRampToValueAtTime(V.tone * 0.68, end);
+  lp.type = "lowpass"; lp.Q.value = 0.4; lp.frequency.setValueAtTime(11500, on); lp.frequency.exponentialRampToValueAtTime(5200, end);
+  const top = V.mistVol * (0.8 + 0.2 * pw);
+  g.gain.setValueAtTime(0, on); g.gain.linearRampToValueAtTime(top, on + 0.014); g.gain.linearRampToValueAtTime(top * 0.8, on + 0.014 + V.hold); g.gain.setTargetAtTime(0, on + 0.014 + V.hold, V.mist);
+  s.connect(hp); hp.connect(hp2); hp2.connect(tone); tone.connect(lp); lp.connect(g); g.connect(dest); s.start(on, rnd(0, 2), end - on);
+  // the button coming back up
+  noiseHit(c, dest, t + 0.3, { dur: 0.008, type: "lowpass", freq: 1900, Q: 0.5, vol: 0.035, attack: 0.0015 });
 }
 
 // ---------- public ----------
 export function cap() {
   if (!enabled) return;
-  buzz([10, 30, 16]);
-  if (!ensure()) return;
-  playCap(ctx, master, ctx.currentTime + 0.02);
+  buzz(12);
+  if (ensure()) playCap(ctx, master, ctx.currentTime + 0.01);
 }
 
-// called all the time while the visitor scrolls through the spray: amount 0..1, power ~0.7..1.8
+// called all the time while the mist leaves the nozzle: the first call makes the sound, the rest belong to the same press
 export function spray(amount, power) {
   if (!enabled || !ensure()) return;
-  const t = ctx.currentTime, pw = clamp(power, 0.6, 1.8);
-  const level = clamp(0.16 + amount * 1.3 * Math.min(pw, 1.6) * 0.5, 0.16, 0.5);
-  const g = air.gain.gain;
-  g.cancelScheduledValues(t);
-  if (!spraying) {                                                    // the press: click, then a fast rush of air
-    spraying = true; sprayStart = performance.now();
-    pumpClick(ctx, master, t, 1);
-    g.setValueAtTime(Math.max(g.value, 0.0001), t);
-    g.linearRampToValueAtTime(level * 1.25, t + 0.018);              // the first burst is a little stronger
-    g.setTargetAtTime(level, t + 0.05, 0.05);
-  } else {
-    g.setValueAtTime(Math.max(g.value, 0.0001), t);
-    g.setTargetAtTime(level, t, 0.025);
-  }
-  // stronger scrolling = harder pump = brighter, thinner rush
-  air.bright.frequency.setTargetAtTime(5000 + pw * 900, t, 0.05);
-  air.body.gain.setTargetAtTime(0.5 - Math.min(pw, 1.6) * 0.15, t, 0.05);
-  clearTimeout(sprayTimer);
-  sprayTimer = setTimeout(endSpray, 130);
-  const now = performance.now();
-  if (now - lastBuzz > 70) { lastBuzz = now; buzz(Math.round(clamp(8 + amount * 300, 8, 34))); }
-}
-function endSpray() {
-  if (!ctx || !spraying) return;
-  const t = ctx.currentTime, longSpray = performance.now() - sprayStart > 220;
-  const g = air.gain.gain;
-  g.cancelScheduledValues(t);
-  g.setValueAtTime(Math.max(g.value, 0.0001), t);
-  g.setTargetAtTime(0, t, 0.045);                                     // the rush dies away quickly, with a last bit of air
-  if (longSpray) pumpClick(ctx, master, t + 0.07, 0.5);              // the pump springing back
-  spraying = false;
+  clearTimeout(sprayTimer); sprayTimer = setTimeout(() => { spraying = false; }, 700);
+  if (spraying) return;
+  spraying = true;
+  buzz(22);
+  playSpray(ctx, master, ctx.currentTime, power);
 }
 
 // for testing: render the sounds on an OfflineAudioContext
-export function _render(oc, what) {
-  build(oc);
-  if (what === "cap") playCap(oc, master, 0.05);
-  else {
-    pumpClick(oc, master, 0.05, 1);
-    const g = air.gain.gain; g.setValueAtTime(0.0001, 0.05); g.linearRampToValueAtTime(0.28 * 1.25, 0.068); g.setTargetAtTime(0.22, 0.1, 0.05);
-    g.setTargetAtTime(0, 0.62, 0.045); pumpClick(oc, master, 0.69, 0.5);
-  }
+export function _render(oc, voice = {}) {
+  const V = { ...VOICE, ...voice };
+  build(oc); playCap(oc, master, 0.1, 1, V); playSpray(oc, master, 1.3, 1, V);
 }
