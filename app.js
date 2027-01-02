@@ -18,7 +18,7 @@
   let wish = loadJSON(WISH_KEY, []); // [productId, ...]
   const byId = (id) => products.find((p) => p.id === id) || sets.find((p) => p.id === id);
   const nameOf = (p) => (p.kind === "set" ? t("setName") : p.name);
-  const tileOf = (p) => p.tile || p.image;                        // the bottle on its label colour (images/bottles/)
+  const tileOf = (p) => p.tile || p.image;                        // the perfume's photo, cropped around the bottle (images/bottles/)
   const descOf = (p) => I.desc(p.id) || p.description;
 
   function esc(s) {
@@ -79,29 +79,63 @@
 
   const HEART = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 
-  // a perfume drawn as its own bottle label: the label colour, the double gold frame, the bottle, name, rule, price (the look: .lab in style.css)
-  const labVars = (p) => `--wall:${esc(p.wall || "#07112e")};--ink:${esc(p.ink || "#ecd9a0")};--frame:${esc(p.frame || "#d9bd78")}`;
-  const RULE = '<i class="rule" aria-hidden="true"></i>';
-  function labelHTML(p, { big = false, notes = false } = {}) {
-    const liked = wish.includes(p.id);
+  // the perfume's own dark ground, behind its photo (products.json: wall)
+  const wallVar = (p) => `--wall:${esc(p.wall || "#0e0c09")}`;
+  const heartHTML = (p) => { const on = wish.includes(p.id); return `<button class="heart${on ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>`; };
+  // a perfume outside the home page (Discover, wishlist): a small door
+  function cardHTML(p, { notes = false } = {}) {
     return `
-      <article class="lab${big ? " lab-big" : ""}" style="${labVars(p)}">
-        <button class="lab-pic" type="button" data-open="${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.bottle || p.image)}" alt="" width="520" height="900" ${big ? 'fetchpriority="high"' : 'loading="lazy"'}></button>
-        <button class="heart${liked ? " on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t("saveWish", { name: p.name }))}">${HEART}</button>
+      <article class="lab" style="${wallVar(p)}">
+        <button class="lab-pic" type="button" data-open="${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(tileOf(p))}" alt="" width="900" height="1200" loading="lazy"></button>
+        ${heartHTML(p)}
         <div class="lab-t">
-          <h2><a href="#/perfume/${esc(p.id)}">${esc(p.name)}</a></h2>${RULE}
-          ${big ? `<p>${esc(descOf(p))}</p>` : notes ? `<p>${(p.notes || []).slice(0, 3).map((n) => esc(I.noteName(n))).join(", ")}</p>` : ""}
-          <div class="buy"><span class="price">${fmt(p.price)}${big ? `<small>${esc(t("pdSizeVal"))}</small>` : ""}</span><button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button></div>
+          <h2><a href="#/perfume/${esc(p.id)}">${esc(p.name)}</a></h2>
+          ${notes ? `<p>${(p.notes || []).slice(0, 3).map((n) => esc(I.noteName(n))).join(", ")}</p>` : ""}
+          <div class="buy"><span class="price">${fmt(p.price)}</span><button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button></div>
         </div>
       </article>`;
   }
+
+  // ---- the home page: five doors, one open. Pointing at a door (or a first tap, or the keyboard) opens it; a click on the open door goes to the perfume ----
+  let openId = null;
+  function doorsHTML() {
+    if (!byId(openId)) openId = (products.find((p) => p.featured) || products[0]).id;
+    return `<section class="doors">${products.map((p) => { const on = p.id === openId; return `
+      <article class="door${on ? " on" : ""}" data-door="${esc(p.id)}" style="${wallVar(p)}">
+        <img src="${esc(p.image)}" alt="" width="1500" height="2000"${on ? ' fetchpriority="high"' : ""}>
+        <a class="door-go" href="#/perfume/${esc(p.id)}" aria-label="${esc(p.name)}"></a>
+        <span class="door-n" aria-hidden="true">${esc(p.name)}</span>
+        <div class="door-t"><h2>${esc(p.name)}</h2><p>${esc(descOf(p))}</p>
+          <div class="buy"><span class="price">${fmt(p.price)}<small>${esc(t("pdSizeVal"))}</small></span><button class="btn" data-add="${esc(p.id)}">${esc(t("add"))}</button><a class="btn ghost" href="#/perfume/${esc(p.id)}">${esc(t("qzDiscover"))}</a>${heartHTML(p)}</div></div>
+      </article>`; }).join("")}</section>`;
+  }
+  function openDoor(id) {
+    if (id === openId) return;
+    openId = id;
+    document.querySelectorAll(".door").forEach((d) => d.classList.toggle("on", d.dataset.door === id));
+  }
+  let doorTimer = 0;
+  $("products").addEventListener("pointerover", (e) => {
+    clearTimeout(doorTimer);
+    const d = e.pointerType === "mouse" && e.target.closest(".door");
+    if (d && matchMedia("(min-width: 860px)").matches) doorTimer = setTimeout(() => openDoor(d.dataset.door), 90);      // a short pause, so crossing the page does not open every door
+  });
+  $("products").addEventListener("focusin", (e) => { const d = e.target.matches(".door-go:focus-visible") && e.target.closest(".door"); if (d) openDoor(d.dataset.door); });
+  $("products").addEventListener("click", (e) => { const g = e.target.closest(".door-go"); if (g && !g.parentElement.classList.contains("on")) { e.preventDefault(); openDoor(g.parentElement.dataset.door); } });
+  // the header lies over the doors and turns into paper once they have scrolled away
+  function syncHead() {
+    const d = document.querySelector(".doors"), head = document.querySelector(".chrome"), over = !!d && d.getBoundingClientRect().bottom > head.offsetHeight;
+    head.classList.toggle("over", over);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", over ? "#070504" : root.dataset.theme === "dark" ? "#100d0a" : "#f4efe6");
+  }
+  window.addEventListener("scroll", syncHead, { passive: true }); window.addEventListener("resize", syncHead);
 
   // the Discovery Set as it appears among saved perfumes is not a card: it has its own band on the home page
   function setBandHTML(s) {
     return `
       <section class="setband">
         <div class="setband-t">
-          <h2>${esc(nameOf(s))}</h2>${RULE}
+          <h2>${esc(nameOf(s))}</h2>
           <p class="setband-sub">${esc(t("setSub"))}</p>
           <p>${esc(t("setCredit", { amount: fmt(s.credit || s.price) }))}</p>
           <div class="buy"><span class="price">${fmt(s.price)}</span><button class="btn" data-add="${esc(s.id)}">${esc(t("add"))}</button></div>
@@ -110,10 +144,8 @@
       </section>`;
   }
 
-  // the first screen: the new perfume as a wide label, the others as four labels below it
   function homeHTML() {
-    const first = products.find((p) => p.featured) || products[0];
-    return `<div class="labs">${labelHTML(first, { big: true })}${products.filter((p) => p !== first).map((p) => labelHTML(p)).join("")}</div>${sets.map(setBandHTML).join("")}
+    return `${doorsHTML()}${sets.map(setBandHTML).join("")}
       <section class="ways"><h2>${esc(t("disTitle"))}</h2><p class="lead">${esc(t("disSub"))}</p>${discoverHTML()}</section>
       <section class="manifesto"><svg class="mark" viewBox="0 0 631 1595" aria-hidden="true"><use href="#logo-shape"/></svg>
         <div><h2>${esc(t("abTag"))}</h2><p>${esc(t("inL2"))}</p><p>${esc(t("inL3"))}</p><a class="btn" href="#/about">${esc(t("abTab"))}</a></div></section>`;
@@ -149,7 +181,7 @@
 
   // below the three ways on the Discover page: the five perfumes side by side with their main scents
   function shelfHTML() {
-    return `<section class="shelf"><h2>${esc(t("collectionTitle"))}</h2><div class="shelf-row">${products.map((p) => labelHTML(p, { notes: true })).join("")}</div></section>`;
+    return `<section class="shelf"><h2>${esc(t("collectionTitle"))}</h2><div class="shelf-row">${products.map((p) => cardHTML(p, { notes: true })).join("")}</div></section>`;
   }
 
   function renderPage() {
@@ -163,6 +195,7 @@
     if (curTab && curTab.parentElement) { const row = curTab.parentElement; row.scrollTo({ left: curTab.offsetLeft - (row.clientWidth - curTab.offsetWidth) / 2, behavior: "smooth" }); }
     updateNewTab();
     document.body.dataset.route = route;
+    requestAnimationFrame(syncHead);
     $("page-title").textContent = t(cfg.title);
     $("page-sub").textContent = t(cfg.sub);
     document.querySelector(".page-head").classList.toggle("sr-only", !!cfg.home);     // the names are the headline there
@@ -179,7 +212,7 @@
     import("/about.js").then((m) => m.unmountStory()).catch(() => {});
     if (!products.length) return;
     pageActions(route);
-    if (cfg.home) { $("products").innerHTML = homeHTML(); watchImages($("products")); return; }
+    if (cfg.home) { $("products").innerHTML = homeHTML(); watchImages($("products")); syncHead(); return; }
     if (cfg.discover) { $("products").innerHTML = discoverHTML() + shelfHTML(); watchImages($("products")); return; }
     if (cfg.custom) { loadFeatures().then((m) => { if (currentRoute() === route) m.renderCompare(featureCtx(), $("products")); }); return; }
     const list = cfg.list();
@@ -188,7 +221,7 @@
       $("products").innerHTML = `<div class="empty"><p>${esc(t(cfg.empty))}</p>${cta}</div>`;
       return;
     }
-    $("products").innerHTML = list.map((p) => labelHTML(p)).join("");
+    $("products").innerHTML = list.map((p) => cardHTML(p)).join("");
     watchImages($("products"));
   }
 
@@ -364,7 +397,7 @@
     const row = (k, v) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`;
     return `
       <section class="pd-s pd-intro">
-        <h1>${esc(p.name)}</h1>${RULE}
+        <h1>${esc(p.name)}</h1>
         <p class="pd-sub">${esc(t("pdSizeVal"))}</p>
         <p class="pd-price">${fmt(p.price)}</p>
         ${(p.notes || []).length && p.kind !== "set" ? `<div class="pd-acts"><button class="pd-act" type="button" data-chapter><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4.3 12 6c2.5-1.7 5-2 8-.5V19c-3-1.5-5.5-1.2-8 .5C9.5 17.8 7 17.5 4 19z"/><path d="M12 6v13.500"/></svg>${esc(t("chRead"))}</button></div>` : ""}
@@ -403,7 +436,7 @@
     const th = p.theme || {};
     d.style.setProperty("--v-dark", th.bgDark || "#0d0c0a");
     d.style.setProperty("--v-glow", th.glow || "#8a6a2f");
-    d.style.setProperty("--wall", p.wall || "#07112e"); d.style.setProperty("--ink", p.ink || "#ecd9a0"); d.style.setProperty("--frame", p.frame || "#d9bd78");
+    d.style.setProperty("--wall", p.wall || "#0e0c09"); d.style.setProperty("--ink", p.ink || "#f4efe6"); d.style.setProperty("--frame", p.frame || "#d2ab66");
     d.hidden = false;
     document.body.style.overflow = "hidden";
     $("pd-scroll").scrollTop = 0;
@@ -704,7 +737,7 @@
   const root = document.documentElement;
   function applyTheme(mode) {
     root.dataset.theme = mode;
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", mode === "dark" ? "#0c0e14" : "#eceae5");
+    syncHead();
     $("theme-btn").setAttribute("aria-label", t(mode === "dark" ? "toLight" : "toDark"));
   }
   $("theme-btn").addEventListener("click", () => {
@@ -853,7 +886,7 @@
       return;
     }
     const op = e.target.closest("[data-open]");
-    if (op) { openDetail(op.dataset.open, op.closest(".lab-pic") ? null : (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
+    if (op) { openDetail(op.dataset.open, (op.querySelector && op.querySelector("img")) || op.closest(".cmp-head")?.querySelector("img")); return; }
     const t_ = e.target.closest("button");
     if (!t_) return;
     if (t_.dataset.view) openViewer(t_.dataset.view);

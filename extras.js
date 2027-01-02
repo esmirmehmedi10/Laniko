@@ -203,25 +203,19 @@ export async function makeScentCard(ctx, p) {
   const { I } = ctx, t = I.t, W = 1080, H = 1920, ar = I.lang === "ar";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
-  const wall = p.wall || "#07112e", ink = p.ink || "#ecd9a0", frame = p.frame || "#d9bd78", font = '"Cormorant Garamond", "Amiri", "Songti SC", "Noto Serif SC", serif';
-  try { await Promise.race([Promise.all([document.fonts.load('500 100px "Cormorant Garamond"', p.name), document.fonts.load('600 100px "Cormorant Garamond"', p.name), document.fonts.load('400 100px "Amiri"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
-  const img = await loadImg(p.bottle || p.image), M = 130, mid = W / 2;
-  // the picture is the bottle's label, enlarged: label colour, double frame, name, rule
-  c.fillStyle = wall; c.fillRect(0, 0, W, H);
-  c.strokeStyle = frame; c.lineWidth = 6; c.strokeRect(48, 48, W - 96, H - 96); c.lineWidth = 2.5; c.strokeRect(66, 66, W - 132, H - 132);
-  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = "center"; c.fillStyle = ink;
-  const line = (s, size, w, y, max = W - 2 * M) => { let z = size; c.font = `${w} ${z}px ${font}`; while (z > 24 && c.measureText(s).width > max) { z -= 2; c.font = `${w} ${z}px ${font}`; } c.fillText(s, mid, y); };
-  line(t("scardTitle"), 54, 600, 190);
-  const bh = 980, bw = bh * 520 / 900;
-  c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 80; c.shadowOffsetY = 44; c.drawImage(img, mid - bw / 2, 250, bw, bh); c.restore();
-  if ("letterSpacing" in c) c.letterSpacing = "10px";
-  line(p.name.toUpperCase(), 124, 500, 1425);
-  if ("letterSpacing" in c) c.letterSpacing = "0px";
-  c.strokeStyle = c.fillStyle = frame; c.lineWidth = 3; c.beginPath(); c.moveTo(mid - 210, 1500); c.lineTo(mid - 30, 1500); c.moveTo(mid + 30, 1500); c.lineTo(mid + 210, 1500); c.stroke();
-  c.save(); c.translate(mid, 1500); c.rotate(Math.PI / 4); c.fillRect(-9, -9, 18, 18); c.restore();
-  c.fillStyle = ink;
-  line((p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join(", "), 50, 600, 1605);
-  line(location.host, 46, 600, 1765);
+  const ink = "#f4efe6", rest = '"Alexandria", "PingFang SC", "Noto Sans SC", sans-serif', big = `"Marcellus", ${rest}`, small = `"Hanken Grotesk", ${rest}`;
+  try { await Promise.race([Promise.all([document.fonts.load('400 100px "Marcellus"', p.name), document.fonts.load('500 100px "Hanken Grotesk"', p.name), document.fonts.load('500 100px "Alexandria"', t("scardTitle"))]), new Promise((r) => setTimeout(r, 900))]); } catch { /* fallback font */ }
+  // the perfume's open door: its photo from edge to edge, the name below the bottle
+  const img = await loadImg(p.image), w = H * 3 / 4, M = 84;
+  c.drawImage(img, (W - w) / 2, -40, w, H);
+  const g = c.createLinearGradient(0, 1060, 0, H); g.addColorStop(0, "rgba(7,5,4,0)"); g.addColorStop(.42, "rgba(7,5,4,.94)"); g.addColorStop(1, "#070504"); c.fillStyle = g; c.fillRect(0, 1060, W, H - 1060);
+  c.direction = ar ? "rtl" : "ltr"; c.textBaseline = "alphabetic"; c.textAlign = ar ? "right" : "left"; c.fillStyle = ink;
+  const x = ar ? W - M : M;
+  const line = (s, size, w_, fam, y) => { let z = size; c.font = `${w_} ${z}px ${fam}`; while (z > 24 && c.measureText(s).width > W - 2 * M) { z -= 2; c.font = `${w_} ${z}px ${fam}`; } c.fillText(s, x, y); };
+  line(t("scardTitle"), 46, 500, small, 170);
+  line(p.name, 168, 400, big, 1560);
+  line((p.notes || []).slice(0, 4).map((n) => I.noteName(n)).join(", "), 44, 500, small, 1660);
+  line(location.host, 40, 500, small, 1800);
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
 }
 

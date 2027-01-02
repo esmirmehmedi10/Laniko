@@ -1,36 +1,40 @@
 ---
 name: Laniko
-description: Every perfume is drawn as its own bottle label, on the off-white of the bottle.
+description: Five doors on one dark stage, one per perfume; one is always open.
 colors:
-  glass: "#eceae5"
-  navy: "#0a1330"
-  paper: "#f8f6f1"
-  muted: "#4c5162"
-  gold: "#ecd9a0"
-  gold-line: "#d9bd78"
-  gold-dark: "#8a6a2c"
-  night: "#0c0e14"
-  label-blanc: "#d7b88d"
-  label-reve: "#08260f"
-  label-noir: "#12100b"
-  label-rouge: "#4a0408"
-  label-bleu: "#07112e"
+  paper: "#f4efe6"
+  ink: "#17120d"
+  card: "#fcfaf5"
+  line: "#d8cfbf"
+  muted: "#665c50"
+  gold: "#8b682b"
+  gold-night: "#d2ab66"
+  stage: "#070504"
+  night: "#100d0a"
+  wall-blanc: "#22180c"
+  wall-reve: "#061a10"
+  wall-noir: "#0e0c09"
+  wall-rouge: "#22060c"
+  wall-bleu: "#060e26"
 typography:
   display:
-    fontFamily: Cormorant Garamond, Amiri, serif
-    fontSize: 100px
-    fontWeight: 500
+    fontFamily: Marcellus, Alexandria, serif
+    fontSize: 84px
+    fontWeight: 400
     lineHeight: 1.08
-    letterSpacing: 0.06em
+    letterSpacing: -0.012em
   body:
-    fontFamily: Cormorant Garamond, Amiri, serif
-    fontSize: 1.25rem
-    fontWeight: 600
-    lineHeight: 1.4
+    fontFamily: Hanken Grotesk, Alexandria, sans-serif
+    fontSize: 1.0625rem
+    fontWeight: 400
+    lineHeight: 1.55
+rounded:
+  all: 2px
 components:
   button-primary:
-    backgroundColor: "{colors.navy}"
-    textColor: "{colors.glass}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.all}"
     padding: 10px 28px
 ---
 
@@ -38,44 +42,44 @@ components:
 
 ## Overview
 
-The shop is built from the thing it sells: the label on the bottle. Each perfume is a panel in its label colour with a double gold frame, its name in spaced capitals, a thin rule with a diamond, and a gold plate to buy it. The page around the labels is the off-white of the bottle.
+The first screen is a dark stage with five tall doors side by side. Behind each stands one bottle in its own light. One door is open and shows the name, price and button; pointing at another opens that one. Below the stage the shop turns into ivory paper.
 
 ## Colors
 
-- Each perfume owns three colours in `products.json`: `wall` (label ground), `ink` (writing) and `frame` (the gold lines). Blanc Royal is the one light label, with brown writing.
-- Its label, product page, story, pictures and share card all use those three.
-- Pages that belong to no perfume are off-white with navy text; at night near-black with cream-gold text. The labels stay the same by day and night.
-- Body text keeps a contrast of at least 4.5:1, large text 3:1.
+- The doors use the shop's own photos, so every ground matches its perfume. `wall` in `products.json` is the dark ground the photo ends in; the perfume's page and story stand on it.
+- Outside the perfumes: ivory paper with near-black ink, warm hairlines, gold only for small icons and progress bars. At night the paper turns near-black.
+- Body text keeps a contrast of at least 4.5:1, large text 3:1. Names never lie on the white bottle.
 
 ## Typography
 
-Cormorant Garamond for everything; Amiri for Arabic; the system serif for Chinese. The letters are fine, so running text is large (1.25rem) and semi-bold (600), never lighter or below about 1.0625rem. Headings are spaced capitals. Perfume names stay in Latin letters in every language. Numbers use lining figures.
+Marcellus for names and headings: sharp, engraved letters that suit the gold logo. Sentence case, one weight. Hanken Grotesk for everything that is read or pressed: 400 for text, 500 for prices and menu, 600 for buttons and labels. Arabic uses Alexandria, Chinese the system sans. Cormorant Garamond is loaded only for the wording on the 3D bottle's label.
 
 ## Layout
 
-One wide label for the new perfume (`featured` in `products.json`), four smaller labels in a row below it (two by two on phones), then the Discovery Set as a white label. The logo stands in the middle of the header, on the leading side on smaller screens.
+The open door is 3.1 times as wide as a closed one. On phones the doors lie on top of each other as strips, and a tap opens one. The menu lies over the doors and becomes paper once they have scrolled away.
 
 ## Elevation & Depth
 
-Flat colour. Only the bottles, the cart, messages and the gift card cast a shadow.
+Flat. Only the bottles, the cart, messages and the gift card cast a shadow.
 
 ## Shapes
 
-Square corners. The double frame belongs to labels: perfumes, the Discovery Set, quiz answers, the story and the gift window.
+One corner for every box: 2px. Boxes are drawn with a single hairline.
 
 ## Components
 
-- **Label** (`labelHTML` in `app.js`, `.lab`): bottle and name open the perfume; heart and button sit inside the frame.
-- **Rule** (`.rule`): two thin lines and a diamond, under a label's name only.
-- **Button:** a plain plate that turns into an outline on hover.
-- **Ways to find a scent:** three compact columns split by thin gold lines; plain rows on phones.
-- **Tile:** the bottle on its label colour (`images/bottles/<id>-tile.webp`).
+- **Door** (`doorsHTML` in `app.js`, `.door`): pointing, a first tap or the keyboard opens it; a click on the open door goes to the perfume.
+- **Small door** (`cardHTML`, `.lab`): photo, name, price and button, on Discover and the wishlist.
+- **Button:** 54px high. Filled for the main action, outlined for the second one; they swap on hover.
+- **Ways to find a scent:** one box in three parts; rows on phones.
+- **Fields:** 54px high, hairline border that darkens on hover and focus.
+- **Tile:** the photo cropped around the bottle (`images/bottles/<id>-tile.webp`).
 - **Welcome doors:** once per visit, black marble doors close the shop; the gold logo draws itself, and a tap splits the doors along its outline. The owner wants this entrance kept.
 - **Messages:** errors stand next to the button that caused them.
 
 ## Do's and Don'ts
 
-- Do give a new perfume its `wall`, `ink` and `frame`, then run `tools/cut_bottles.py`.
-- Do keep text inside the frame in all eight languages.
-- Don't put frames around ordinary page sections.
-- Don't add gradients, rounded corners or thin small text.
+- Do give a new perfume a photo from the same studio set and a `wall`, then run `tools/cut_bottles.py`.
+- Do keep one door open at all times.
+- Don't add a second corner size, double borders or gold frames.
+- Don't set running text in Marcellus.

@@ -4,7 +4,7 @@ A small online shop that runs on **GitHub + Cloudflare Pages**, with payments by
 No build step and no dependencies.
 
 ```
-index.html            storefront (five perfume labels + cart drawer)
+index.html            storefront (five perfume doors + cart drawer)
 success.html          shown after a successful payment
 style.css, app.js     styling and cart logic
 products.json         your catalog (edit this to add products)
@@ -68,11 +68,11 @@ Test with card `4242 4242 4242 4242`, any future date and any CVC.
   2. `python3 tools/render_photos.py 0 1 2 3 4` (the product photos `images/<id>.jpg`),
   3. `python3 tools/render_sequence.py 0 1 2 3 4` (about 10 minutes per perfume),
   4. `images/discovery-set.jpg` is a composite of the five bottles; only the small text line was repainted in it.
-- **The labels:** each perfume is shown as its own bottle label. In `products.json`, `wall` is the label colour, `ink` the writing and `frame` the gold lines; the perfume with `featured` gets the large label
+- **The five doors:** the home page shows the five photos as doors. In `products.json`, `wall` is the dark ground of the perfume's own page; the perfume with `featured` has the open door at the start
   and `ink` the light text colour used on it. The perfume marked as "New" is chosen when the page opens.
   The cut-out bottles in `images/bottles/` are made from the product photos with `python3 tools/cut_bottles.py` (needs Pillow);
   run it again after changing a photo.
-- **Design rules:** see `DESIGN.md`. Fonts are in `fonts/` (Cormorant Garamond, and Amiri for Arabic), so visitors load them from your own site.
+- **Design rules:** see `DESIGN.md`. Fonts are in `fonts/` (Marcellus, Hanken Grotesk, and Alexandria for Arabic), so visitors load them from your own site.
 - **Shipping:** countries and flat rate are at the top of `functions/api/checkout.js`.
 - **Order notifications:** Stripe emails you for each payment by default (Settings → Email notifications). Orders and shipping addresses appear in the Stripe dashboard under Payments.
 

@@ -5,17 +5,17 @@ Files: index.html, app.js, features.js, extras.js, chapter.js, style.css, succes
 
 ## Direction contract
 
-THESIS: The shop is the bottle's label.
-OWN-WORLD: Off-white glass with label panels in each perfume's colour, double gold frames and spaced capitals.
-STORY: See the new perfume as a large label, the other four below it, add one to the cart; if unsure, take the Discovery Set or answer three questions.
-FIRST VIEWPORT: One wide label with name, description, price, add to cart and the whole bottle.
+THESIS: Choosing a perfume is opening a door.
+OWN-WORLD: One dark stage with five lit bottles side by side, then ivory paper with fine hairline boxes.
+STORY: Point at a door, see the bottle, read the name and price, add it to the cart; if unsure, take the Discovery Set or answer three questions.
+FIRST VIEWPORT: Five doors, one open with name, description, price and two buttons.
 FORM: seed: none (unavailable). Chosen by the owner from four drawn directions; code-led build.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Provenance
 
 - `images/bottles/*.webp`: cut from the shop's own product photos by `tools/cut_bottles.py`.
-- `fonts/`: Cormorant Garamond and Amiri, SIL Open Font License (licence files alongside).
+- `fonts/`: Marcellus, Hanken Grotesk, Alexandria and Cormorant Garamond, SIL Open Font License (licence files alongside).
 
 ## Finish review
 
