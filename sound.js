@@ -1,13 +1,14 @@
 // Optional sound and haptics for the product film: the cap coming off the bottle and the atomiser spraying.
-// Everything is synthesised with Web Audio (no audio files). Off until the visitor turns it on; the choice is remembered.
+// Off until the visitor turns it on; the choice is remembered.
 //
-// Spray: one press of a fine perfume pump. A soft click, then one short "pfft" of very fine mist: high and thin, loudest at once, gone within about
-// a third of a second. No low roar and no steady hiss (that is what a deodorant can sounds like). It is one sound per spray, however long the
-// visitor keeps scrolling. Cap: a well-made cap drawn off its neck. A breath of friction, then a soft, rounded "tup". No metal ringing. Both dry: no echo.
+// Spray: a recording the owner chose (sounds/spray.wav, trimmed to the puff itself). It plays once per spray, however long the visitor keeps scrolling.
+// Cap: synthesised with Web Audio. A well-made cap drawn off its neck: a breath of friction, then a soft, rounded "tup". No metal ringing, no echo.
 const KEY = "laniko-sound";
 let ctx = null, master = null, enabled = false;
 let noiseBuf = null;
 let spraying = false, sprayTimer = 0;
+let sprayBuf = null;                    // the recording, decoded
+const sprayFile = fetch("/sounds/spray.wav?v=1").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch((e) => { console.warn("spray sound unavailable", e); return null; });
 
 try { enabled = localStorage.getItem(KEY) === "1"; } catch { /* private mode */ }
 
@@ -44,6 +45,7 @@ function ensure() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return false;
   ctx = build(new AC());
+  sprayFile.then((f) => f && ctx.decodeAudioData(f.slice(0), (b) => { sprayBuf = b; }, () => {}));
   return true;
 }
 
@@ -74,8 +76,8 @@ function ring(c, dest, t, freq, vol, decay, drop = 1) {      // a damped resonan
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + decay + 0.02);
 }
-// how the two sounds are voiced
-const VOICE = { capPitch: 1.06, capBody: 0.95, capTick: 1.25, rub: 0.085, mist: 0.08, hold: 0.042, tone: 6100, mistVol: 0.29 };
+// how the cap is voiced
+const VOICE = { capPitch: 1.06, capBody: 0.95, capTick: 1.25, rub: 0.085 };
 
 function playCap(c, dest, t, vol = 1, V = VOICE) {
   const p = V.capPitch * rnd(0.97, 1.03), at = t + V.rub;
@@ -92,21 +94,11 @@ function playCap(c, dest, t, vol = 1, V = VOICE) {
   ring(c, dest, at + 0.001, 1430 * p, 0.085 * vol * V.capTick, 0.022, 0.92);
 }
 
-function playSpray(c, dest, t, power = 1, V = VOICE) {
-  const pw = clamp(power, 0.7, 1.5), v = rnd(0.96, 1.04), on = t + 0.022, end = on + V.hold + V.mist * 6;
-  // the button going down: soft, more felt than heard
-  noiseHit(c, dest, t, { dur: 0.011, type: "lowpass", freq: 2300, Q: 0.5, vol: 0.13, attack: 0.0012 });
-  ring(c, dest, t, 520 * v, 0.07, 0.024, 0.8);
-  // the mist: thin and high; as the pressure falls it gets softer and a little darker
-  const s = c.createBufferSource(), hp = c.createBiquadFilter(), hp2 = c.createBiquadFilter(), tone = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
-  s.buffer = noiseBuf; hp.type = hp2.type = "highpass"; hp.frequency.value = hp2.frequency.value = 2500; hp.Q.value = hp2.Q.value = 0.6;
-  tone.type = "peaking"; tone.Q.value = 0.9; tone.gain.value = 5; tone.frequency.setValueAtTime(V.tone * (0.9 + 0.1 * pw), on); tone.frequency.exponentialRampToValueAtTime(V.tone * 0.68, end);
-  lp.type = "lowpass"; lp.Q.value = 0.4; lp.frequency.setValueAtTime(11500, on); lp.frequency.exponentialRampToValueAtTime(5200, end);
-  const top = V.mistVol * (0.8 + 0.2 * pw);
-  g.gain.setValueAtTime(0, on); g.gain.linearRampToValueAtTime(top, on + 0.014); g.gain.linearRampToValueAtTime(top * 0.8, on + 0.014 + V.hold); g.gain.setTargetAtTime(0, on + 0.014 + V.hold, V.mist);
-  s.connect(hp); hp.connect(hp2); hp2.connect(tone); tone.connect(lp); lp.connect(g); g.connect(dest); s.start(on, rnd(0, 2), end - on);
-  // the button coming back up
-  noiseHit(c, dest, t + 0.3, { dur: 0.008, type: "lowpass", freq: 1900, Q: 0.5, vol: 0.035, attack: 0.0015 });
+function playSpray(c, dest, t, power = 1, buf = sprayBuf) {
+  if (!buf) return;
+  const s = c.createBufferSource(), g = c.createGain();
+  s.buffer = buf; s.playbackRate.value = rnd(0.98, 1.02); g.gain.value = 0.5 + 0.1 * clamp(power, 0.7, 1.5);      // a faster scroll presses a little harder
+  s.connect(g); g.connect(dest); s.start(t);
 }
 
 // ---------- public ----------
@@ -127,7 +119,7 @@ export function spray(amount, power) {
 }
 
 // for testing: render the sounds on an OfflineAudioContext
-export function _render(oc, voice = {}) {
-  const V = { ...VOICE, ...voice };
-  build(oc); playCap(oc, master, 0.1, 1, V); playSpray(oc, master, 1.3, 1, V);
+export async function _render(oc) {
+  build(oc); const buf = await oc.decodeAudioData((await sprayFile).slice(0));
+  playCap(oc, master, 0.1); playSpray(oc, master, 1.3, 1, buf);
 }
