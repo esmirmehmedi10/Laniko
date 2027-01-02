@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { createMist } from "/mist.js?v=9";
 
 const TAU = Math.PI * 2;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -411,7 +412,7 @@ export function createBottleViewer(container, product) {
   const mirrorY = new THREE.Matrix4().makeScale(1, -1, 1);
   const reflU = { uStrength: { value: 0.5 }, uReach: { value: 0.85 }, uFloorY: { value: 0 }, uZoom: { value: 1 } };
   let envTexture = null, pmrem = null, envScene = null;
-  let built = false, plateReady = true, started = false, shown = false;
+  let key = null, built = false, plateReady = true, started = false, shown = false;
   let W = 1, H = 1, kPx = 100, baseY = 0, anchorX = 0, bgZoomShown = 1;
 
   const fail = (err) => {
@@ -458,7 +459,7 @@ export function createBottleViewer(container, product) {
       envTexture = pmrem.fromScene(envScene, 0.03).texture;
       scene.environment = envTexture;
 
-      const key = new THREE.DirectionalLight(0xfff1d6, 2.0);
+      key = new THREE.DirectionalLight(0xfff1d6, 2.0);
       key.position.set(-3, 5, 7);
       const rim = new THREE.DirectionalLight(new THREE.Color(theme.smoke), 1.1);
       rim.position.set(5, 3, -4);
@@ -644,6 +645,7 @@ export function createBottleViewer(container, product) {
         yawFree += yawVel * dt;
         yawVel *= Math.exp(-2.6 * dt);
       }
+      if (!reduceMotion) { const s = smooth01(tb / 2.4); key.position.set(-9 + 6 * s + 9 * Math.sin(s * Math.PI), 5, 7); key.intensity = 2 + 2.2 * Math.sin(s * Math.PI); }   // the studio light travels over the bottle while it turns
       tiltYaw += (tiltYawT - tiltYaw) * Math.min(1, dt * 6); tiltPitch += (tiltPitchT - tiltPitch) * Math.min(1, dt * 6);
       rig.rotation.y = pose ? pose.yaw : (interacted ? yawFree : swayYaw) + (interacted ? 0 : spin) + tiltYaw;
       if (pose) pitchShown = pose.pitch || 0;
@@ -693,12 +695,10 @@ export function createBottleViewer(container, product) {
   const mistCv = document.createElement("canvas");
   mistCv.className = "vp-mist";
   container.appendChild(mistCv);
-  const mctx = mistCv.getContext("2d");
-  let mistParts = [], mistW = 0, mistH = 0;
+  let fog = null, fogW = 0, fogH = 0;                       // made for the first spray (mist.js)
   const sizeMist = () => {
-    const r = container.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
-    mistW = Math.max(1, Math.round(r.width * d)); mistH = Math.max(1, Math.round(r.height * d));
-    if (mistCv.width !== mistW || mistCv.height !== mistH) { mistCv.width = mistW; mistCv.height = mistH; }
+    if (!fog) fog = createMist(mistCv, theme.smoke);
+    if (fog && (fogW !== W || fogH !== H)) { fogW = W; fogH = H; fog.resize(W, H, window.devicePixelRatio || 1); }
   };
   const nozzleScreen = () => api.nozzleScreen();
   const ev = (name, detail) => container.dispatchEvent(new CustomEvent(name, { detail }));
@@ -720,43 +720,24 @@ export function createBottleViewer(container, product) {
         const n = nozzleScreen();
         if (n) {
           const k = Math.min(1, (t - SPRAY_A) / 0.12) * Math.min(1, (SPRAY_B - t) / 0.25);
-          for (let i = 0; i < Math.round(12 * k); i++) {
-            const sp = (0.6 + Math.random() * 0.9) * 460, spread = 0.3;
-            mistParts.push({
-              x: n.x * mistW, y: n.y * mistH,
-              vx: (n.ux + (Math.random() - 0.5) * spread * 2) * sp * 0.6 * (mistW / 800 + 0.4),
-              vy: (-n.uy + (Math.random() - 0.5) * spread * 2) * sp * 0.6 * (mistW / 800 + 0.4) - 12,
-              r: (3 + Math.random() * 6) * (mistW / 700 + 0.5), life: 0, max: 0.55 + Math.random() * 0.7,
-            });
-          }
+          sizeMist();
+          if (fog) fog.emit({ x: n.x * W, y: n.y * H, ux: n.ux, uy: n.uy, uz: n.uz, scale: Math.min(W / 390, H / 560) * (0.5 + 0.22 * zoom) }, k * dt / 0.7, 0.9, dt);
           if (t - lastSprayEv > 0.06) { lastSprayEv = t; ev("vp-spray", { amount: 0.1 * k + 0.02, power: 1.1 }); }
         }
       }
       if (t >= BURST_END) { burst = null; fx.lift = fx.slide = fx.tilt = fx.press = 0; ev("vp-done"); }
     }
-    if (mistParts.length || burst) {
-      sizeMist();
-      mctx.clearRect(0, 0, mistW, mistH);
-      mistParts = mistParts.filter((q) => (q.life += dt) < q.max);
-      for (const q of mistParts) {
-        const u = q.life / q.max, drag = Math.exp(-2.4 * dt);
-        q.vx *= drag; q.vy = q.vy * drag + 40 * dt;
-        q.x += q.vx * dt; q.y += q.vy * dt;
-        const a = (1 - u) * (1 - u) * 0.55, rr = q.r * (1 + u * 3.2);
-        const gr = mctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rr);
-        gr.addColorStop(0, `rgba(250,246,238,${a})`); gr.addColorStop(1, "rgba(250,246,238,0)");
-        mctx.fillStyle = gr; mctx.beginPath(); mctx.arc(q.x, q.y, rr, 0, TAU); mctx.fill();
-      }
-    }
+    if (fog) fog.draw();
   }
 
   renderer.setAnimationLoop(() => loopTick());
 
 
   const api = {
-    // used by tools/render_sequence.py: fix the bottle in a given pose, draw it, report where the spray nozzle is
+    // used by tools/render_film.js: fix the bottle in a given pose, draw it, report where the spray nozzle is
     setPose(p) { pose = p; },
     pause() { renderer.setAnimationLoop(null); },
+    parts() { return built ? { THREE, renderer, scene, camera, pmrem, envScene, rim: scene.children.filter((o) => o.isDirectionalLight)[1], cap: capNode, base: () => [anchor.position.x, anchor.position.y, kPx] } : null; },
     renderNow() { loopTick(0.016); },
     nozzleScreen() {
       if (!nozNode) return null;

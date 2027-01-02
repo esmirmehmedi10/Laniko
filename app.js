@@ -99,7 +99,7 @@
   // ---- the home page: five doors, one open. Pointing at a door (or a first tap, or the keyboard) opens it; a click on the open door goes to the perfume ----
   let openId = null;
   function doorsHTML() {
-    if (!byId(openId)) openId = (products.find((p) => p.featured) || products[0]).id;
+    if (!byId(openId)) openId = products[0].id;
     return `<section class="doors">${products.map((p) => { const on = p.id === openId; return `
       <article class="door${on ? " on" : ""}" data-door="${esc(p.id)}" style="${wallVar(p)}">
         <img src="${esc(p.image)}" alt="" width="1500" height="2000"${on ? ' fetchpriority="high"' : ""}>
@@ -114,12 +114,14 @@
     openId = id;
     document.querySelectorAll(".door").forEach((d) => d.classList.toggle("on", d.dataset.door === id));
   }
-  let doorTimer = 0;
-  $("products").addEventListener("pointerover", (e) => {
-    clearTimeout(doorTimer);
-    const d = e.pointerType === "mouse" && e.target.closest(".door");
+  let doorTimer = 0, doorAim = null;
+  $("products").addEventListener("pointermove", (e) => {                                   // only a mouse that really moves: the page always starts with the first perfume open
+    const d = e.pointerType === "mouse" && (e.movementX || e.movementY) ? e.target.closest(".door") : doorAim;
+    if (d === doorAim) return;
+    doorAim = d; clearTimeout(doorTimer);
     if (d && matchMedia("(min-width: 860px)").matches) doorTimer = setTimeout(() => openDoor(d.dataset.door), 90);      // a short pause, so crossing the page does not open every door
   });
+  $("products").addEventListener("pointerleave", () => { doorAim = null; clearTimeout(doorTimer); });
   $("products").addEventListener("focusin", (e) => { const d = e.target.matches(".door-go:focus-visible") && e.target.closest(".door"); if (d) openDoor(d.dataset.door); });
   $("products").addEventListener("click", (e) => { const g = e.target.closest(".door-go"); if (g && !g.parentElement.classList.contains("on")) { e.preventDefault(); openDoor(g.parentElement.dataset.door); } });
   // the header lies over the doors and turns into paper once they have scrolled away
@@ -194,6 +196,7 @@
     const curTab = document.querySelector(".tabs a[aria-current]");                      // keep the open page's tab in view in the sideways-scrolling row
     if (curTab && curTab.parentElement) { const row = curTab.parentElement; row.scrollTo({ left: curTab.offsetLeft - (row.clientWidth - curTab.offsetWidth) / 2, behavior: "smooth" }); }
     updateNewTab();
+    if (!cfg.home) openId = null;                                                          // coming back later starts at the first perfume again
     document.body.dataset.route = route;
     requestAnimationFrame(syncHead);
     $("page-title").textContent = t(cfg.title);
@@ -444,7 +447,7 @@
     const poster = $("pd-poster");
     poster.style.opacity = "1";
     poster.onerror = () => { poster.onerror = null; poster.src = p.image; };
-    poster.src = `/images/seq/${p.id}/00.webp?r=4`;
+    poster.src = `/images/seq/${p.id}/00.webp?r=5`;
     fillDetail(p);
     updateSndBtn();
     flyIn();
@@ -454,9 +457,9 @@
       try { const y = +sessionStorage.getItem("laniko-pd-" + id); if (y > 0) $("pd-scroll").scrollTop = y; } catch {}
     }
     if (p.model) fetch(p.model).catch(() => {});          // the 3D model is fetched while the customer reads
-    import("/detail-anim.js").then((m) => m.createScrollAnimation({
+    import("/detail-anim.js?v=9").then((m) => m.createScrollAnimation({
       stage: $("pd-stage"), canvas: $("pd-canvas"), mist: $("pd-mist"), poster, scroller: $("pd-scroll"),
-      base: `/images/seq/${p.id}`, reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      base: `/images/seq/${p.id}`, tint: (p.theme || {}).smoke, reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       hooks: { onCap: () => snd && snd.cap(), onSpray: (a, pw) => snd && snd.spray(a, pw) },
     })).then((a) => { if (detailId !== id) { if (a) a.dispose(); return; } detailAnim = a; }).catch((e) => console.warn("scroll animation unavailable", e));
   }
@@ -476,8 +479,8 @@
     const d = $("detail");
     d.classList.remove("on");
     d.hidden = true;
-    const c = $("pd-canvas"), m = $("pd-mist");
-    c.getContext("2d").clearRect(0, 0, c.width, c.height); m.getContext("2d").clearRect(0, 0, m.width, m.height);
+    const c = $("pd-canvas");
+    c.getContext("2d").clearRect(0, 0, c.width, c.height);
     $("pd-inner").innerHTML = "";
     updateLock();
   }

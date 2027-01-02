@@ -66,10 +66,11 @@ Test with card `4242 4242 4242 4242`, any future date and any CVC.
 - **Wording printed on the bottle label** (for example the "50 ML • 45 %" line): it is drawn in `viewer.js` (`drawLabel`) and is baked into the 3D models, the product photos, the Discovery Set picture and the scroll-animation frames. After changing it, regenerate them with the scripts in `tools/`, in this order (they need playwright and a local three.js r160, see the head of each script):
   1. `python3 tools/texgen.py` (label textures into `tex/`), then `python3 tools/patch_glb_labels.py tex models/*.glb` and `python3 tools/make_ar_models.py` (the light AR models),
   2. `python3 tools/render_photos.py 0 1 2 3 4` (the product photos `images/<id>.jpg`),
-  3. `python3 tools/render_sequence.py 0 1 2 3 4` (about 10 minutes per perfume),
+  3. `THREE_DIR=<folder of three.js r160> node tools/render_film.js images/seq <id>` for each perfume (the film of the product page, about 10 minutes each;
+     raise `r` in the script and `00.webp?r=` in `app.js`, so browsers fetch the new pictures),
   4. `images/discovery-set.jpg` is a composite of the five bottles; only the small text line was repainted in it.
-- **The five doors:** the home page shows the five photos as doors. In `products.json`, `wall` is the dark ground of the perfume's own page; the perfume with `featured` has the open door at the start
-  and `ink` the light text colour used on it. The perfume marked as "New" is chosen when the page opens.
+- **The five doors:** the home page shows the five photos as doors. In `products.json`, `wall` is the dark ground of the perfume's own page and `ink` the light text colour used on it.
+  The first perfume in the file has the open door at the start; the one with `featured` is the one behind the glowing "New" link.
   The cut-out bottles in `images/bottles/` are made from the product photos with `python3 tools/cut_bottles.py` (needs Pillow);
   run it again after changing a photo.
 - **Design rules:** see `DESIGN.md`. Fonts are in `fonts/` (Marcellus, Hanken Grotesk, and Alexandria for Arabic), so visitors load them from your own site.

@@ -15,6 +15,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Provenance
 
 - `images/bottles/*.webp`: cut from the shop's own product photos by `tools/cut_bottles.py`.
+- `images/seq/`: rendered from the shop's own 3D models by `tools/render_film.js`.
 - `fonts/`: Marcellus, Hanken Grotesk, Alexandria and Cormorant Garamond, SIL Open Font License (licence files alongside).
 
 ## Finish review

@@ -74,6 +74,9 @@ One corner for every box: 2px. Boxes are drawn with a single hairline.
 - **Ways to find a scent:** one box in three parts; rows on phones.
 - **Fields:** 54px high, hairline border that darkens on hover and focus.
 - **Tile:** the photo cropped around the bottle (`images/bottles/<id>-tile.webp`).
+- **New:** the first link of the menu leads to the newest perfume. It is gold with a soft, slowly breathing glow; nothing else in the menu glows.
+- **Film of the perfume page** (`detail-anim.js`, pictures from `tools/render_film.js`): one flowing shot, the light travels over the gold, the background lights up behind the nozzle before the spray. The bottle turns by 0.42 rad in all; the owner wants that amount kept.
+- **Mist** (`mist.js`): a fine backlit jet, droplets that catch the light, then a thin veil in the perfume's `smoke` colour. Never a white cloud.
 - **Welcome doors:** once per visit, black marble doors close the shop; the gold logo draws itself, and a tap splits the doors along its outline. The owner wants this entrance kept.
 - **Messages:** errors stand next to the button that caused them.
 
